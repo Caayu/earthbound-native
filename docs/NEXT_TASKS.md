@@ -1,25 +1,22 @@
 # Next Tasks
 
-## Completed Milestones
+## v0.2.0 — Native Execution Research
 
-- **`v0.1.0-A`** — `main` `94519a8` ([evidence-v0.1.0-A.md](testing/evidence-v0.1.0-A.md)).
-- **`v0.1.0-B`** — `main` `3a64b13` (PR #1, [evidence-v0.1.0-B.md](testing/evidence-v0.1.0-B.md)).
-- **`v0.1.0-C`** — `main` `ffd4bd3` (PR #2, 6/6 CI across Windows x64, Linux x64, and macOS arm64; [evidence-v0.1.0-C.md](testing/evidence-v0.1.0-C.md)).
-- **`v0.1.0-D`** — Classic rendering validation ([PR #3](https://github.com/Caayu/earthbound-native/pull/3), [evidence](testing/evidence-v0.1.0-D.md)).
+- [ ] Decode and emit C++ for synthetic programs. Run
+  `python -m unittest discover -s tests -p test_translate.py -v` and expect
+  correct widths, signed targets and diagnostics for malformed programs.
+- [ ] Compile and execute generated programs. Run
+  `./tools/build_win64.ps1 -Config Debug -WarningsAsErrors -Test` and repeat
+  with Release. Expect all CTest cases to pass including CPU, RAM, flags,
+  loop limits and reference comparisons.
+- [ ] Display the computed series. Run the staged executable with
+  `--scene native --max-frames 120`. Expect 7 through 42, a matching
+  reference and exit 0. Include the smoke test in all three native CI jobs.
+- [ ] Stage Windows x64 with `./tools/build_win64.ps1 -Config Release -WarningsAsErrors -Test -Stage -StageDir dist/v0.2.0-win64`.
+  Run the staged executable with `--benchmark-native` and expect a verified
+  checksum and positive elapsed time. Record results and limitations.
+- [ ] Run the [standard checks](testing/README.md#standard-commands) for hooks,
+  staged and tracked files, links, skills and Python tests. Expect zero exits.
+  Refresh the [handoff](HANDOFF.md) and stop at this milestone.
 
-## v0.1.0 closeout
-
-- [x] Consolidate the demo. Run the [Release instructions](../README.md#run-the-demo)
-  with `--max-frames 120`. Expect version `0.1.0` and exit code 0.
-- [x] Record [BUG-015](BUG_REGISTRY.md#bug-015) with both warmup lengths,
-  measured frame counts and a reproduction command.
-
-Verify integration with `gh pr checks 3` (six passing jobs),
-`gh pr view 3 --json state,mergeCommit` (state `MERGED`) and
-`git rev-list --left-right --count main...origin/main` (expected `0 0`
-after fetching).
-
-## Next milestone
-
-No active tasks. `v0.2.0` requires separate approval. See the
-[roadmap](ROADMAP.md) for future scope.
+Previous milestones are summarized in the [roadmap](ROADMAP.md).

@@ -39,7 +39,13 @@ exit criteria to be verified with recorded evidence and explicit user approval.
 - [v0.1.0 validation](testing/evidence-v0.1.0-D.md) covers procedural scenes from 1080p through 8K offscreen, 8:7 PAR, VSync and frame time percentiles. [BUG-015](BUG_REGISTRY.md#bug-015) tracks 75 Hz pacing.
 - **Non-goals:** No lighting, no generative filters, no CRT/scanline/bloom post-processing, no speculative engine abstractions, no ROM assets.
 
-## `v0.2.0+` — Core Engine, Audio, Save & Asset Loader *(Future)*
+## `v0.2.0` — Native Execution Research
+
+Compile a small 65C816 subset to C++20 at build time, validate synthetic
+programs and display the result in SDL3. See [ADR-0007](decisions/ADR-0007-static-translation.md)
+and [acceptance criteria](NEXT_TASKS.md).
+
+## Later work — Core Engine, Audio, Save & Asset Loader *(Future)*
 
 - User-supplied local ROM validation and runtime/local asset loading (never committed).
 - Core game execution layer, audio pipeline, input handling, and save persistence.

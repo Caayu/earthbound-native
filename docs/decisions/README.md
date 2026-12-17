@@ -14,6 +14,7 @@ Never silently rewrite an `Accepted` ADR; add a new ADR that supersedes it.
 | [ADR-0004](ADR-0004-repository-license.md) | Repository License (`MIT`) | Accepted | 2026-12-17 |
 | [ADR-0005](ADR-0005-native-dependencies-and-vcpkg-baseline.md) | Native Dependencies, Graphics Backend & vcpkg Baseline | Accepted | 2026-12-17 |
 | [ADR-0006](ADR-0006-multi-agent-interoperability.md) | Multi-Agent Interoperability (Gemini, Claude Code & Codex) | Accepted | 2026-12-17 |
+| [ADR-0007](ADR-0007-static-translation.md) | Static translation of synthetic 65C816 programs | Accepted | 2026-12-17 |
 
 ## Template
 
