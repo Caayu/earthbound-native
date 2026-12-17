@@ -40,7 +40,8 @@ python -m unittest discover -s tests -v
 
 # Configure, build, and test native C++20 targets (Windows x64)
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_win64.ps1 -Config Debug -WarningsAsErrors -Test
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_win64.ps1 -Config Release -WarningsAsErrors -Test -Stage
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_win64.ps1 -Config Release -WarningsAsErrors -Test -Stage -StageDir dist/v0.2.0-win64
+./dist/v0.2.0-win64/earthbound-native.exe --benchmark-native
 
 # Run reproducible 1080p-8K Classic fidelity checks & live frametime benchmarks (outputs in local/)
 python tools/run_render_validation.py
@@ -92,6 +93,12 @@ With `--json`, stdout always contains a single valid JSON object with
 | `2` | `EXIT_ERROR` | Usage error or runtime failure. |
 
 ## Test Suites
+
+- [Translator tests](../../tests/test_translate.py) check little-endian operands,
+  relative targets and invalid programs. [Native tests](../../tests/cpp/test_cpu.cpp)
+  compare generated functions with expected CPU and RAM states. CTest also
+  runs the SDL dummy-driver demo and checksum benchmark. See
+  [v0.2.0 evidence](evidence-v0.2.0.md).
 
 - [tests/test_repo_security.py](../../tests/test_repo_security.py) — `.gitignore` case sensitivity and nested dirs, `install_hooks.py`, end-to-end `.githooks/pre-commit` execution on synthetic staged files (extensions, dirs, save states, secrets, oversized blobs, NUL binaries, magic bytes, SNES LoROM/HiROM headers, raw/headered/streaming SHA-256, CRLF line endings, symlinks, submodules, staged-blob vs. working-tree isolation, deletions, `--json`, `--files`, and `--tracked` mode including hook `100755` enforcement and required protection files).
 - [tests/test_verify_rom.py](../../tests/test_verify_rom.py) — Header parsing, `0xFFEE` native IRQ vector, `rom_size_kb` key, bounds safety, extended-header gating (`0x33`), checksum mirroring (power-of-two and non-power-of-two), bank-aligned copier header detection, non-USA output, JSON schema consistency, exit codes `0`–`5`, and `--emit-normalized` safety rules.

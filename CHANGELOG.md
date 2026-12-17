@@ -8,7 +8,21 @@ created only when explicitly released.
 
 ## [Unreleased]
 
-### v0.1.0 — 2026-12-17
+### Added
+
+- Build-time 65C816 to C++20 translation for nine instruction forms, bounded
+  execution and diagnostics for invalid synthetic programs.
+- Native SDL3 scene with a reference comparison, CPU microbenchmark, generated
+  Catch2 fixtures and headless CTest coverage in the three native CI jobs.
+
+### Changed
+
+- The default scene displays the compiled series. Tab cycles through the
+  earlier scenes. Building now requires Python 3.10+.
+- [Windows verification](docs/testing/evidence-v0.2.0.md) includes 21 offscreen
+  checks. The existing 75 Hz fullscreen issue remains open.
+
+## [v0.1.0] — 2026-12-17
 
 - Consolidated milestones A–D into the standalone Classic rendering demo.
   The CLI and window title now report `0.1.0`, matching CMake and vcpkg.
