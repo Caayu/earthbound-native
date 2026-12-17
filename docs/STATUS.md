@@ -14,8 +14,8 @@
 | 1 | Branch `feat/v0.1.0-b-project-foundation` + 4 active Agent Skills + `GEMINI.md` strategy + `docs/ROADMAP.md` 11-skill table | Done | `e6f350d`; pre-commit 8/8 passed |
 | 2 | Candidate license & provenance audit (`docs/audit/2026-12-17-candidate-audit.md`) + `THIRD_PARTY_NOTICES.md` update | Done | `2942213`; pre-commit 4/4 passed; 0/5 candidates incorporated |
 | 3 | MIT `LICENSE`, `ADR-0003` (technical foundation), `ADR-0004` (license decision), `docs/decisions/README.md` | Done | `d535ed6`; pre-commit 6/6 passed |
-| 4 | `check_staged.py --tracked`, `check_docs_links.py`, `check_skills.py`, unit tests, `.gitattributes`, `.github/workflows/ci.yml` | Done | Pending commit (this checkpoint); `unittest` 24/24 passed (21.683s); `BUG-014` fixed |
-| 5 | English `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `.editorconfig`, GitHub issue/PR templates | Pending | — |
+| 4 | `check_staged.py --tracked`, `check_docs_links.py`, `check_skills.py`, unit tests, `.gitattributes`, `.github/workflows/ci.yml` | Done | `d770245`; pre-commit 13/13 passed; `unittest` 24/24 passed (21.683s); `BUG-014` fixed |
+| 5 | English `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `.editorconfig`, GitHub issue/PR templates | Done | Pending commit (this checkpoint) |
 | 6 | Full local verification suite & `agy` Agent Skills discovery check | Pending | — |
 | 7 | `docs/testing/evidence-v0.1.0-B.md` & final milestone closeout | Pending | — |
 

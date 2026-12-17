@@ -18,7 +18,7 @@ Do **not** push, merge, or advance to `v0.1.0-C` without explicit user approval.
   - Acceptance: User-approved MIT `LICENSE` (`Copyright (c) 2026 Caayu`, original works only) at repo root; `ADR-0003` covers C++ standard, toolchain, build system, dependency management, testing strategy, future module layout, cross-platform strategy, and graphics backend selection criteria; `ADR-0004` records the MIT license decision and third-party boundary; `docs/decisions/README.md` updated.
 - [x] **Block 4 — Verification tooling & GitHub Actions CI**
   - Acceptance: `tools/check_staged.py --tracked` inspects all tracked index blobs (including `100755` on `.githooks/*`, symlinks, submodules, `.gitignore`, LF); `tools/check_docs_links.py` validates internal Markdown links and anchors; `tools/check_skills.py` validates `.agents/skills/*/SKILL.md`; unit tests added and passing; `.github/workflows/ci.yml` configured for Windows, Linux, and macOS; `docs/testing/README.md` updated.
-- [ ] **Block 5 — `README.md` & public repository files**
+- [x] **Block 5 — `README.md` & public repository files**
   - Acceptance: English `README.md` covers all required sections with only real workflow badge(s) and zero invented features/screenshots/benchmarks; `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `.editorconfig`, `.github/ISSUE_TEMPLATE/*`, and `.github/PULL_REQUEST_TEMPLATE.md` added and consistent.
 - [ ] **Block 6 — Full local verification & Agent Skills discovery check**
   - Acceptance: `install_hooks.py --check`, `check_staged.py --staged`, `check_staged.py --tracked`, `check_docs_links.py`, `check_skills.py`, and `unittest` all exit `0`; `agy` CLI discovery of the 4 workspace skills is verified; local ROM remains untouched and git-ignored.
