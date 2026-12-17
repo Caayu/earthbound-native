@@ -172,4 +172,17 @@ RectI framebuffer_to_drawable_rect(
     };
 }
 
+double aspect_ratio_error(const ViewportLayout& layout) noexcept {
+    if (!layout.source.is_valid() || layout.dest.is_empty()) {
+        return 0.0;
+    }
+    const double sw = static_cast<double>(layout.source.width);
+    const double sh = static_cast<double>(layout.source.height);
+    const double ideal =
+        (layout.aspect == AspectMode::Par8x7) ? ((sw * 8.0) / (sh * 7.0)) : (sw / sh);
+    const double actual =
+        static_cast<double>(layout.dest.width) / static_cast<double>(layout.dest.height);
+    return std::abs(actual - ideal) / ideal;
+}
+
 }  // namespace ebn

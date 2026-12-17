@@ -32,13 +32,17 @@ enum class WindowMode : std::uint8_t {
 }
 
 struct HostConfig {
-    std::string title{"EarthBound Native - v0.1.0-c"};
+    std::string title{"EarthBound Native - v0.1.0-d"};
     Size2i window_size{1280, 720};
     Size2i min_window_size{kFramebufferWidth, kFramebufferHeight};
     Size2i framebuffer_size{kFramebufferSize};
     Size2i hud_size{kHudSize};
+    // Optional target mode/refresh used when entering ExclusiveFullscreen (0 = desktop).
+    Size2i fullscreen_size{0, 0};
+    float refresh_hz{0.0f};
     WindowMode mode{WindowMode::Windowed};
-    bool vsync{true};
+    // 0 = off, 1 = every vblank, 2 = every 2nd vblank, -1 = adaptive (falls back to 1).
+    int vsync_interval{1};
     bool start_hidden{false};
 };
 
@@ -47,6 +51,7 @@ struct HostEvents {
     bool resized{false};
     bool toggle_hud{false};
     bool toggle_aspect{false};
+    bool toggle_vsync{false};
     bool toggle_borderless{false};
     bool toggle_fullscreen{false};
     bool cycle_mode{false};
@@ -73,6 +78,7 @@ public:
     [[nodiscard]] HostEvents poll_events();
 
     bool set_window_mode(WindowMode mode);
+    bool set_vsync_interval(int interval);
     bool resize(Size2i logical_size);
 
     // Presents the framebuffer (and optional HUD overlay). When capture_bmp_path is
@@ -84,10 +90,24 @@ public:
         const std::filesystem::path* capture_bmp_path = nullptr,
         std::string* capture_error_out = nullptr);
 
+    // Renders using the identical nearest-neighbor SDL_Renderer pipeline into a
+    // temporary GPU offscreen render target (e.g., 7680x4320 8K) and saves a BMP.
+    bool render_offscreen_bmp(
+        Size2i target_size,
+        const Framebuffer& fb,
+        const ViewportLayout& layout,
+        const Framebuffer* hud_fb,
+        const std::filesystem::path& capture_bmp_path,
+        std::string* error_out = nullptr);
+
     [[nodiscard]] Size2i window_size() const noexcept;
     [[nodiscard]] Size2i drawable_size() const noexcept;
     [[nodiscard]] WindowMode window_mode() const noexcept;
-    [[nodiscard]] bool vsync_enabled() const noexcept;
+    [[nodiscard]] int vsync_interval() const noexcept;
+    [[nodiscard]] bool vsync_enabled() const noexcept { return vsync_interval() != 0; }
+    [[nodiscard]] float display_refresh_hz() const noexcept;
+    [[nodiscard]] std::int32_t max_texture_size() const noexcept;
+    [[nodiscard]] bool verify_nearest_scale_mode() const noexcept;
     [[nodiscard]] std::optional<Point2f> pointer_logical() const noexcept;
     [[nodiscard]] const char* renderer_name() const noexcept;
     [[nodiscard]] const char* video_driver_name() const noexcept;
