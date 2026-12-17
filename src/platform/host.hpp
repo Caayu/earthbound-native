@@ -32,7 +32,7 @@ enum class WindowMode : std::uint8_t {
 }
 
 struct HostConfig {
-    std::string title{"EarthBound Native - v0.1.0-d"};
+    std::string title{"EarthBound Native - v0.1.0"};
     Size2i window_size{1280, 720};
     Size2i min_window_size{kFramebufferWidth, kFramebufferHeight};
     Size2i framebuffer_size{kFramebufferSize};

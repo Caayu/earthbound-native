@@ -1,10 +1,10 @@
 # Verification Evidence — `v0.1.0-D`
 
 - **Date:** 2026-12-17
-- **Branch:** `feat/v0.1.0-d-classic-rendering-validation` (branched from `main` at `ffd4bd3`; local only, **not pushed**)
+- **Branch:** `feat/v0.1.0-d-classic-rendering-validation` (branched from `main` at `ffd4bd3`, [PR #3](https://github.com/Caayu/earthbound-native/pull/3))
 - **Prior milestone closeout:** `v0.1.0-C` merged via PR #2 (`https://github.com/Caayu/earthbound-native/pull/2`) into `main` at `ffd4bd3` after fixing `VCPKG_ROOT` shell resolution (`f0c4da5`) and consolidating macOS into a single `macos-15` arm64 job (`04ef079`, bypassing `macos-26-arm64` runner-pool queue timeouts). Final PR #2 run `50169375444` passed **6/6** in `3m40s`: `Verify (ubuntu-latest, 3.10)` `15s`, `Verify (ubuntu-latest, 3.12)` `13s`, `Verify (windows-latest, 3.12)` `41s`, `Native C++20 (ubuntu-latest)` `1m3s`, `Native C++20 (windows-latest)` `1m35s`, `Verify & Native C++20 (macos-15)` `3m20s`.
 - **Environment:** Windows x64 (PowerShell 5.1), `direct3d11` (`max_texture_size = 16384`, `SDL_SCALEMODE_NEAREST = true`), physical panel native `3840x2160@120Hz` (200% DPI scaling; max mode `4096x2160`), MSVC `14.52.37025` (`cl 19.52.37029`), CMake `4.3.4`, Ninja `1.13.2`, `SDL3` `3.4.16#1`, `Catch2` `3.16.0`, Python `3.15.2` (stdlib only).
-- **Staged Release binary (git-ignored):** `dist/win64-release/earthbound-native.exe` (`119,808` bytes, SHA-256 `992d15976e1abee704c9d4755f08c59e15afb87e06e3573df2f035135a8be317`), verified against `dist/win64-release/SHA256SUMS.txt` alongside `SDL3.dll`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, and `licenses/sdl3-copyright.txt`.
+- **Original 0.1.0-d Release binary (sections 1–4):** `dist/win64-release/earthbound-native.exe` (`119,808` bytes, SHA-256 `992d15976e1abee704c9d4755f08c59e15afb87e06e3573df2f035135a8be317`), verified against `dist/win64-release/SHA256SUMS.txt` alongside `SDL3.dll`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, and `licenses/sdl3-copyright.txt`.
 
 ## 1. Executed Build, Test & Guard Commands
 
@@ -99,15 +99,40 @@ plus isolated rechecks noted below). Percentiles use nearest-rank `ceil(p * N) -
    `SDL_SetRenderVSync(1)` / `actual_vsync = 1` (and DWM composition in windowed /
    borderless modes) plus locked vblank intervals. No external high-speed camera
    was used to photograph physical panel scanout.
-3. **Host `3840x2160@75Hz` driver/display pacing:** Although SDL reported
-   `display_refresh_hz = 75.0`, the host display/DXGI driver paced `P50 = 10.02 ms`
-   (`~100 Hz`) with `P95/P99 = 13.40/13.49 ms` (`~75 Hz`) even after a 60-frame
-   warmup (`fs-4k-75hz-vs1-w60.json`). All `60`, `100`, and `120 Hz` modes locked
-   cleanly within `0.18–0.41 ms` `P99 - P50` jitter.
+3. [BUG-015](../BUG_REGISTRY.md#bug-015) remains open. At 4K and 75 Hz, the
+   30-frame warmup yielded P95/P99 of 13.40/13.49 ms. With 60 warmup frames
+   and 150 measured frames the values were 13.38/13.45 ms. Both medians
+   were 10.02 ms against a 13.33 ms target. The cause is unknown.
 4. **Single DWM vblank miss in `bdr-4k-vs1-1x1-mot`:** The initial sweep recorded
    1 frame at `16.72 ms` (`2x` `8.33 ms`) in borderless mode during rapid sequential
    launches; the isolated recheck and exclusive fullscreen `fs-4k-120hz-vs1` both
    recorded `0` spikes.
-5. **Remote `v0.1.0-D` CI not yet run:** `feat/v0.1.0-d-classic-rendering-validation`
-   is local only awaiting user authorization to push and open a PR. (Note: `v0.1.0-C`
-   PR #2 passed all 3 OSes in `3m40s`.)
+
+## 5. Consolidated v0.1.0
+
+The CLI and window title now match CMake and vcpkg. The following Windows
+PowerShell commands ran from the repository root unless indicated.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_win64.ps1 -Config Debug -WarningsAsErrors -Test
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_win64.ps1 -Config Release -WarningsAsErrors -Test -Stage
+Push-Location dist/win64-release
+.\earthbound-native.exe --version
+.\earthbound-native.exe --mode windowed --width 1280 --height 720 --scene motion --hud --max-frames 120
+Pop-Location
+python tools/run_render_validation.py --evidence-dir local/evidence/v0.1.0 --bench-dir local/benchmarks/v0.1.0
+.\dist\win64-release\earthbound-native.exe --mode fullscreen --width 3840 --height 2160 --refresh-hz 75 --vsync-interval 1 --scene calibration --aspect square --hud --warmup-frames 60 --max-frames 210 --benchmark-json local/benchmarks/v0.1.0/fs-4k-75hz-vs1-w60.json
+```
+
+- All commands exited 0. Debug passed 18/18 in 0.83 s and Release passed
+  18/18 in 0.64 s. The staged demo reported `EarthBound Native 0.1.0` and
+  exited after 120 frames. `Get-FileHash -Algorithm SHA256` matched all five
+  manifest entries. The staged executable hash was
+  `286a9eb388d264d9e8d637c164e01c96d2ed42ed229ce290dbbc2c7e62d08b34`.
+- In 52.6 s the validation suite passed all 16 offscreen cases and completed
+  16 live runs. The reconstructed hashes matched section 2. The 720p window
+  preview showed the centered calibration chart, corner markers and HUD.
+- The 75 Hz anomaly recurred in both runs. See [BUG-015](../BUG_REGISTRY.md#bug-015)
+  for measured values and reproduction. The same 4K sweep measured medians of
+  16.66, 10.00 and 8.34 ms at 60, 100 and 120 Hz respectively. Raw data is
+  in `local/benchmarks/v0.1.0/`, separate from the `v0.1.0-d` measurements.
