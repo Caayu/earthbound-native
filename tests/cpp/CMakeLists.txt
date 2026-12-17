@@ -51,6 +51,9 @@ if(WIN32)
 endif()
 
 add_test(NAME ebn_host_tests COMMAND ebn_host_tests)
-set_tests_properties(ebn_host_tests PROPERTIES
+add_test(NAME native_demo COMMAND earthbound-native --scene native --max-frames 2 --no-vsync)
+add_test(NAME native_benchmark COMMAND earthbound-native --benchmark-native)
+set_tests_properties(native_demo native_benchmark PROPERTIES TIMEOUT 20)
+set_tests_properties(ebn_host_tests native_demo PROPERTIES
     ENVIRONMENT "SDL_VIDEODRIVER=dummy"
 )

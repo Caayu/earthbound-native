@@ -1,4 +1,5 @@
 #include "core/clock.hpp"
+#include "core/series.hpp"
 #include "core/types.hpp"
 #include "platform/host.hpp"
 #include "presentation/demo_scene.hpp"
@@ -25,8 +26,8 @@ namespace {
 struct AppOptions {
     ebn::HostConfig host{};
     ebn::AspectMode aspect{ebn::AspectMode::Square1x1};
-    ebn::SceneKind scene{ebn::SceneKind::Calibration};
-    bool show_hud{true};
+    ebn::SceneKind scene{ebn::SceneKind::Native};
+    std::optional<bool> hud_override{};
     bool explicit_size{false};
     bool explicit_warmup{false};
     std::uint64_t warmup_frames{0};
@@ -35,6 +36,7 @@ struct AppOptions {
     std::optional<ebn::Size2i> offscreen_size{};
     std::optional<std::filesystem::path> capture_bmp{};
     std::optional<std::filesystem::path> benchmark_json{};
+    bool benchmark_native{false};
     bool show_info_json{false};
     bool show_help{false};
     bool show_version{false};
@@ -52,8 +54,8 @@ void print_help() {
         << "  --mode <name>             windowed | borderless | fullscreen (default: windowed)\n"
         << "  --refresh-hz <hz>         Target refresh rate for fullscreen mode (0 = desktop)\n"
         << "  --aspect <name>           square | 8:7 (default: square)\n"
-        << "  --scene <name>            calibration | grid | motion (default: calibration)\n"
-        << "  --hud / --no-hud          Show or hide diagnostic overlay (default: on)\n"
+        << "  --scene <name>            native (default) | calibration | grid | motion\n"
+        << "  --hud / --no-hud          Overlay (default: off in native, on elsewhere)\n"
         << "  --vsync / --no-vsync      Enable (1) or disable (0) VSync (default: 1)\n"
         << "  --vsync-interval <n>      VSync interval: -1 (adaptive), 0 (off), 1, or 2\n"
         << "  --warmup-frames <n>       Positive frames skipped before recording benchmark\n"
@@ -62,13 +64,14 @@ void print_help() {
         << "  --offscreen-size <WxH>    Render single GPU offscreen target (e.g. 7680x4320)\n"
         << "  --capture-bmp <path>      Save presented or offscreen frame as BMP\n"
         << "  --benchmark-json <path>   Write frametime/percentile telemetry JSON\n"
+        << "  --benchmark-native        Measure generated code without SDL and print JSON\n"
         << "  --info-json               Print renderer capabilities as JSON and exit\n"
         << "  --version                 Print version and exit\n"
         << "  -h, --help                Show this help and exit\n"
         << "\n"
         << "Controls:\n"
         << "  WASD / Arrows             Move pixel crosshair\n"
-        << "  Tab                       Cycle scene (Calibration / Grid / Motion)\n"
+        << "  Tab                       Cycle scene (Native / Calibration / Grid / Motion)\n"
         << "  P / Space                 Pause or resume animation\n"
         << "  R                         Reset demo state\n"
         << "  F1                        Toggle diagnostic HUD overlay\n"
@@ -160,10 +163,12 @@ bool parse_args(int argc, char** argv, AppOptions& opts, std::string& error) {
         }
         if (arg == "--info-json") {
             opts.show_info_json = true;
+        } else if (arg == "--benchmark-native") {
+            opts.benchmark_native = true;
         } else if (arg == "--hud") {
-            opts.show_hud = true;
+            opts.hud_override = true;
         } else if (arg == "--no-hud") {
-            opts.show_hud = false;
+            opts.hud_override = false;
         } else if (arg == "--vsync") {
             opts.host.vsync_interval = 1;
         } else if (arg == "--no-vsync") {
@@ -234,14 +239,16 @@ bool parse_args(int argc, char** argv, AppOptions& opts, std::string& error) {
             if (!need_value(val)) {
                 return false;
             }
-            if (val == "calibration") {
+            if (val == "native") {
+                opts.scene = ebn::SceneKind::Native;
+            } else if (val == "calibration") {
                 opts.scene = ebn::SceneKind::Calibration;
             } else if (val == "grid") {
                 opts.scene = ebn::SceneKind::Grid;
             } else if (val == "motion") {
                 opts.scene = ebn::SceneKind::Motion;
             } else {
-                error = "Invalid --scene value (expected calibration, grid, or motion).";
+                error = "Invalid --scene value (expected native, calibration, grid, or motion).";
                 return false;
             }
         } else if (arg == "--warmup-frames") {
@@ -409,6 +416,46 @@ bool write_benchmark_json(
     return out.good();
 }
 
+int benchmark_native() {
+    using namespace ebn::cpu;
+    using Clock = std::chrono::steady_clock;
+    constexpr std::uint32_t warmup = 4096;
+    constexpr std::uint32_t runs = 1U << 20;
+    Memory ram{};
+    const auto batch = [&ram](std::uint32_t iterations) {
+        std::uint64_t checksum = 0;
+        for (std::uint32_t i = 0; i < iterations; ++i) {
+            Cpu cpu{};
+            ram[0x2000] = static_cast<std::uint8_t>(i);
+            const Execution result = run_series(cpu, ram, 64);
+            if (result.reason != Stop::Stopped || result.instructions != 34) {
+                return std::uint64_t{0};
+            }
+            checksum += cpu.a;
+        }
+        return checksum;
+    };
+    // For every 256 inputs, (6 * input) mod 256 visits each even byte twice.
+    constexpr auto mean = std::uint64_t{127};
+    if (batch(warmup) != mean * warmup) {
+        std::cerr << "Native warmup failed.\n";
+        return 1;
+    }
+    const auto start = Clock::now();
+    const auto checksum = batch(runs);
+    const auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - start);
+    if (ns.count() <= 0 || checksum != mean * runs) {
+        std::cerr << "Invalid timing or native checksum.\n";
+        return 1;
+    }
+    std::cout << std::fixed << std::setprecision(3)
+              << "{\"warmup_runs\":" << warmup << ",\"runs\":" << runs
+              << ",\"instructions_per_run\":34,\"elapsed_ns\":" << ns.count()
+              << ",\"ns_per_run\":" << static_cast<double>(ns.count()) / runs
+              << ",\"checksum\":" << checksum << "}\n";
+    return 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -425,6 +472,10 @@ int main(int argc, char** argv) {
     if (opts.show_version) {
         std::cout << ebn::kAppName << ' ' << ebn::kAppVersion << '\n';
         return 0;
+    }
+
+    if (opts.benchmark_native) {
+        return benchmark_native();
     }
 
     if (opts.offscreen_size.has_value() || opts.show_info_json) {
@@ -460,6 +511,19 @@ int main(int argc, char** argv) {
     ebn::Framebuffer hud_fb{ebn::kHudSize};
     ebn::DemoScene scene{};
     scene.set_scene(opts.scene);
+    if (opts.scene == ebn::SceneKind::Native) {
+        const auto& series = scene.series();
+        std::cout << "65C816 series:";
+        for (const auto value : series.sums) {
+            std::cout << ' ' << static_cast<unsigned>(value);
+        }
+        std::cout << " | A=" << static_cast<unsigned>(series.cpu.a)
+                  << " | instructions=" << series.execution.instructions << '\n';
+        if (!series.matches_reference()) {
+            std::cerr << "Native state differs from the expected series.\n";
+            return 1;
+        }
+    }
 
     if (opts.deterministic_ticks.has_value()) {
         const ebn::DemoInput empty{};
@@ -472,7 +536,8 @@ int main(int argc, char** argv) {
         const ebn::ViewportLayout layout =
             ebn::compute_viewport(ebn::kFramebufferSize, *opts.offscreen_size, opts.aspect);
         scene.render(fb);
-        if (opts.show_hud) {
+        const bool show_hud = opts.hud_override.value_or(opts.scene != ebn::SceneKind::Native);
+        if (show_hud) {
             ebn::HudInfo hud{};
             hud.layout = layout;
             hud.refresh_hz = host->display_refresh_hz();
@@ -488,7 +553,7 @@ int main(int argc, char** argv) {
                 *opts.offscreen_size,
                 fb,
                 layout,
-                opts.show_hud ? &hud_fb : nullptr,
+                show_hud ? &hud_fb : nullptr,
                 *opts.capture_bmp,
                 &err)) {
             std::cerr << "Offscreen render failed: " << err << '\n';
@@ -514,7 +579,7 @@ int main(int argc, char** argv) {
     ebn::FrameRecorder recorder{opts.warmup_frames, reserve_n};
 
     ebn::AspectMode aspect = opts.aspect;
-    bool show_hud = opts.show_hud;
+    auto hud_override = opts.hud_override;
     bool pending_pause = false;
     bool pending_toggle_scene = false;
     bool pending_reset = false;
@@ -545,7 +610,7 @@ int main(int argc, char** argv) {
             break;
         }
         if (events.toggle_hud) {
-            show_hud = !show_hud;
+            hud_override = !hud_override.value_or(scene.scene() != ebn::SceneKind::Native);
         }
         if (events.toggle_aspect) {
             aspect = (aspect == ebn::AspectMode::Square1x1)
@@ -610,6 +675,7 @@ int main(int argc, char** argv) {
         }
 
         scene.render(fb);
+        const bool show_hud = hud_override.value_or(scene.scene() != ebn::SceneKind::Native);
         if (show_hud) {
             ebn::HudInfo hud{};
             hud.metrics = metrics.snapshot();

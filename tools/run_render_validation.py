@@ -2,10 +2,10 @@
 """
 EarthBound Native — Reproducible Classic Rendering Validation & Benchmark Runner
 
-Executes the v0.1.0-D validation suite against a built earthbound-native binary:
+Executes the Classic rendering validation suite against a built earthbound-native binary:
 1. Renderer capability probe (--info-json).
 2. Deterministic offscreen GPU matrix across 1080p, 1440p, 4K, and 8K (1:1 and
-   8:7 PAR; Calibration, Grid, Motion) validated by check_render_fidelity.py
+   8:7 PAR; Calibration, Grid, Motion, Native) validated by check_render_fidelity.py
    with cross-resolution 256x224 SHA-256 invariance and PNG previews.
 3. Optional live real-window frametime benchmark matrix (P50/P95/P99, jitter,
    over-budget count) across resolutions, refresh rates, and VSync intervals.
@@ -39,11 +39,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--exe",
         type=Path,
-        default=Path("dist/win64-release/earthbound-native.exe"),
+        default=Path("dist/v0.2.0-win64/earthbound-native.exe"),
         help="Path to Release executable.",
     )
-    parser.add_argument("--evidence-dir", type=Path, default=Path("local/evidence/v0.1.0-d"))
-    parser.add_argument("--bench-dir", type=Path, default=Path("local/benchmarks/v0.1.0-d"))
+    parser.add_argument("--evidence-dir", type=Path, default=Path("local/evidence/v0.2.0"))
+    parser.add_argument("--bench-dir", type=Path, default=Path("local/benchmarks/v0.2.0"))
     parser.add_argument("--warmup-frames", type=int, default=30)
     parser.add_argument("--measured-frames", type=int, default=180)
     parser.add_argument("--skip-live", action="store_true", help="Run offscreen fidelity matrix only.")
@@ -96,6 +96,11 @@ def main(argv: list[str] | None = None) -> int:
             (3840, 2160, "square", "motion", 36, None),
             (7680, 4320, "square", "motion", 35, None),
             (3840, 2160, "8:7", "motion", 35, None),
+            (1920, 1080, "square", "native", 0, None),
+            (2560, 1440, "square", "native", 0, None),
+            (3840, 2160, "square", "native", 0, 3),
+            (7680, 4320, "square", "native", 0, None),
+            (3840, 2160, "8:7", "native", 0, None),
         ]
         # Second identical 4K capture to prove run-to-run bit-exact determinism.
         with tempfile.TemporaryDirectory() as tmp:

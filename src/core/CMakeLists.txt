@@ -2,6 +2,7 @@ add_library(ebn_core STATIC
     clock.cpp
     clock.hpp
     cpu.hpp
+    series.cpp
     series.hpp
     types.hpp
 )

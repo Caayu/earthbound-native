@@ -410,7 +410,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Validate BMP render capture for ADR-0002 fidelity.")
     parser.add_argument("bmp", type=Path, help="Path to input BMP file.")
     parser.add_argument("--aspect", choices=("square", "1:1", "8:7", "par"), default="square")
-    parser.add_argument("--scene", choices=("calibration", "grid", "motion"), default="calibration")
+    parser.add_argument("--scene", choices=("calibration", "grid", "motion", "native"), default="calibration")
     parser.add_argument("--expected-size", default="", help="Optional WxH check.")
     parser.add_argument("--skip-margins", action="store_true", help="Skip margin check (e.g. HUD present).")
     parser.add_argument("--preview-png", type=Path, default=None, help="Optional downsampled PNG output.")

@@ -55,7 +55,7 @@ TEST_CASE("Bitmap font renders lowercase-folded glyphs deterministically", "[pre
     CHECK(lit > 30);
 }
 
-TEST_CASE("DemoScene is deterministic, cycles all 3 scenes, and stays strictly inside scene_palette", "[presentation]") {
+TEST_CASE("DemoScene is deterministic, cycles all 4 scenes, and stays strictly inside scene_palette", "[presentation]") {
     const auto pal_span = scene_palette();
     const std::unordered_set<Argb32> palette(pal_span.begin(), pal_span.end());
     REQUIRE(palette.size() >= 30U);
@@ -79,8 +79,8 @@ TEST_CASE("DemoScene is deterministic, cycles all 3 scenes, and stays strictly i
     CHECK(tl != br);
     CHECK(tr != bl);
 
-    // Every single pixel across all 3 scenes and multiple ticks must lie in scene_palette().
-    for (const SceneKind kind : {SceneKind::Calibration, SceneKind::Grid, SceneKind::Motion}) {
+    // Every single pixel across all 4 scenes and multiple ticks must lie in scene_palette().
+    for (const SceneKind kind : {SceneKind::Calibration, SceneKind::Grid, SceneKind::Motion, SceneKind::Native}) {
         DemoScene s{};
         s.set_scene(kind);
         for (int t = 0; t < 15; ++t) {
@@ -99,7 +99,7 @@ TEST_CASE("DemoScene is deterministic, cycles all 3 scenes, and stays strictly i
         }
     }
 
-    // Scene cycling: Calibration -> Grid -> Motion -> Calibration.
+    // Scene cycling: Calibration -> Grid -> Motion -> Native -> Calibration.
     DemoInput swap{};
     swap.toggle_scene_pressed = true;
     a.update(swap);
@@ -116,6 +116,20 @@ TEST_CASE("DemoScene is deterministic, cycles all 3 scenes, and stays strictly i
     a.update(DemoInput{});
     CHECK(a.motion_bar_x() == x0 + 2);
 
+    a.update(swap);
+    CHECK(a.scene() == SceneKind::Native);
+    auto sample = a.series();
+    REQUIRE(sample.matches_reference());
+    sample.sums[3] = 0;
+    CHECK_FALSE(sample.matches_reference());
+    a.render(fb_a);
+    CHECK(fb_a.get_pixel(0, 0) == tl);
+    CHECK(fb_a.get_pixel(kFramebufferWidth - 1, 0) == tr);
+    CHECK(fb_a.get_pixel(0, kFramebufferHeight - 1) == bl);
+    CHECK(fb_a.get_pixel(kFramebufferWidth - 1, kFramebufferHeight - 1) == br);
+    b.set_scene(SceneKind::Native);
+    b.render(fb_b);
+    CHECK(std::ranges::equal(fb_a.pixels(), fb_b.pixels()));
     a.update(swap);
     CHECK(a.scene() == SceneKind::Calibration);
 }

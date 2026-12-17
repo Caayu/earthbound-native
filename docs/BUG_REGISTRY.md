@@ -37,14 +37,16 @@ SDL reported the requested 75 Hz and VSync interval 1. One refresh should take
 | `0.1.0-d` | 60 / 150 | 91.46 | 10.02 | 13.38 | 13.45 |
 | `0.1.0` | 30 / 180 | 93.74 | 10.03 | 13.39 | 13.52 |
 | `0.1.0` | 60 / 150 | 92.02 | 10.05 | 13.51 | 13.60 |
+| `0.2.0` | 30 / 180 | 92.46 | 10.04 | 13.41 | 13.59 |
+| `0.2.0` | 60 / 150 | 92.40 | 10.03 | 13.40 | 13.52 |
 
 To reproduce on a display offering this mode, build the [Windows demo](../README.md)
 and run from the repository root. Use 30 or 60 warmup frames and keep the
 total at 210. Check the reported mode and VSync in each JSON before comparing.
 
 ```powershell
-New-Item -ItemType Directory -Force local/benchmarks/v0.1.0 | Out-Null
-.\dist\win64-release\earthbound-native.exe --mode fullscreen --width 3840 --height 2160 --refresh-hz 75 --vsync-interval 1 --scene calibration --aspect square --hud --warmup-frames 60 --max-frames 210 --benchmark-json local/benchmarks/v0.1.0/fs-4k-75hz-vs1-w60.json
+New-Item -ItemType Directory -Force local/benchmarks/v0.2.0 | Out-Null
+.\dist\v0.2.0-win64\earthbound-native.exe --mode fullscreen --width 3840 --height 2160 --refresh-hz 75 --vsync-interval 1 --scene calibration --aspect square --hud --warmup-frames 60 --max-frames 210 --benchmark-json local/benchmarks/v0.2.0/fs-4k-75hz-vs1-w60.json
 ```
 
 At 4K, 60, 100 and 120 Hz tracked their respective targets on this host.

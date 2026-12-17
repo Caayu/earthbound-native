@@ -200,6 +200,8 @@ SceneKind next_scene_kind(SceneKind current) noexcept {
         case SceneKind::Grid:
             return SceneKind::Motion;
         case SceneKind::Motion:
+            return SceneKind::Native;
+        case SceneKind::Native:
             return SceneKind::Calibration;
     }
     return SceneKind::Calibration;
@@ -297,7 +299,61 @@ void DemoScene::render(Framebuffer& fb) const noexcept {
         case SceneKind::Motion:
             render_motion(fb);
             break;
+        case SceneKind::Native:
+            render_native(fb);
+            break;
     }
+}
+
+void DemoScene::render_native(Framebuffer& fb) const noexcept {
+    const auto& state = series_.cpu;
+    const bool match = series_.matches_reference();
+    fb.clear(kGridBg);
+    fb.fill_rect({0, 0, 256, 26}, kPanelBg);
+    // A tiny processor outline and pins.
+    for (int x = 12; x <= 20; x += 4) {
+        fb.draw_vline(x, 5, 16, kAccentCyan);
+    }
+    fb.fill_rect({9, 8, 15, 10}, kAccentCyan);
+    fb.fill_rect({11, 10, 11, 6}, kPanelBg);
+    draw_text(fb, 32, 10, "65C816 / NATIVE C++20", kTextLight);
+    fb.fill_rect({194, 6, 52, 15}, match ? kAccentEmerald : kAccentCoral);
+    draw_text(fb, 202, 10, match ? "PASSED" : "FAILED", kGridBg);
+
+    char text[48]{};
+    std::snprintf(text, sizeof(text), "6 X 7 = %u", static_cast<unsigned>(state.a));
+    draw_text(fb, (256 - measure_text_width(text, 3)) / 2, 36, text, kTextLight, 3);
+    draw_text(fb, 15, 68, "RAM / PARTIAL SUMS", kTextMuted);
+    draw_text(fb, 176, 68, "EXPECTED 42", kAccentAmber);
+
+    for (int y = 90; y <= 160; y += 14) {
+        fb.draw_hline(14, y, 228, kGridMinor);
+    }
+    for (std::size_t i = 0; i < series_.sums.size(); ++i) {
+        const int x = 21 + static_cast<int>(i) * 38;
+        const int value = series_.sums[i];
+        const int height = std::min(70, value * 5 / 3);
+        const auto color = i + 1 == series_.sums.size() ? kAccentAmber : kAccentCyan;
+        fb.fill_rect({x, 160 - height, 24, height}, color);
+        std::snprintf(text, sizeof(text), "%d", value);
+        draw_text(fb, x + (24 - measure_text_width(text)) / 2, 149 - height, text, color);
+        std::snprintf(text, sizeof(text), "%04X", 0x2106U - static_cast<unsigned>(i));
+        draw_text(fb, x, 166, text, kTextMuted);
+    }
+
+    fb.fill_rect({0, 183, 256, 41}, kPanelBg);
+    std::snprintf(text, sizeof(text), "PC %04X   A %02X   X %02X   Y %02X",
+                  static_cast<unsigned>(state.pc), static_cast<unsigned>(state.a),
+                  static_cast<unsigned>(state.x), static_cast<unsigned>(state.y));
+    draw_text(fb, 15, 191, text, kTextLight);
+    draw_text(fb, 218, 191, "HEX", kTextMuted);
+    std::snprintf(text, sizeof(text), "N%d  V%d  Z%d  C%d", state.negative, state.overflow,
+                  state.zero, state.carry);
+    draw_text(fb, 15, 206, text, kTextMuted);
+    std::snprintf(text, sizeof(text), "%u INSTRUCTIONS",
+                  static_cast<unsigned>(series_.execution.instructions));
+    draw_text(fb, 152, 206, text, kAccentCyan);
+    draw_corner_markers(fb);
 }
 
 void DemoScene::render_calibration(Framebuffer& fb) const noexcept {

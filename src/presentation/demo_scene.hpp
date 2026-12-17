@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/clock.hpp"
+#include "core/series.hpp"
 #include "core/types.hpp"
 #include "presentation/framebuffer.hpp"
 #include "presentation/viewport.hpp"
@@ -21,6 +22,7 @@ enum class SceneKind : std::uint8_t {
     Calibration,
     Grid,
     Motion,
+    Native,
 };
 
 [[nodiscard]] constexpr const char* scene_kind_label(SceneKind kind) noexcept {
@@ -31,6 +33,8 @@ enum class SceneKind : std::uint8_t {
             return "GRID";
         case SceneKind::Motion:
             return "MOT";
+        case SceneKind::Native:
+            return "CPU";
     }
     return "CAL";
 }
@@ -58,6 +62,7 @@ public:
     void render(Framebuffer& fb) const noexcept;
 
     [[nodiscard]] SceneKind scene() const noexcept { return scene_; }
+    [[nodiscard]] const cpu::SeriesResult& series() const noexcept { return series_; }
     [[nodiscard]] bool paused() const noexcept { return paused_; }
     [[nodiscard]] Point2i cursor_position() const noexcept { return cursor_; }
     [[nodiscard]] Point2i beacon_position() const noexcept { return beacon_; }
@@ -69,6 +74,9 @@ private:
     void render_grid(Framebuffer& fb) const noexcept;
     void render_motion(Framebuffer& fb) const noexcept;
 
+    void render_native(Framebuffer& fb) const noexcept;
+
+    cpu::SeriesResult series_{cpu::sample_series()};
     SceneKind scene_{SceneKind::Calibration};
     bool paused_{false};
     std::uint64_t tick_count_{0};

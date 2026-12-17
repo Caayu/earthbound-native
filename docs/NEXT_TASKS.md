@@ -9,7 +9,7 @@
   `./tools/build_win64.ps1 -Config Debug -WarningsAsErrors -Test` and repeat
   with Release. Expect all CTest cases to pass including CPU, RAM, flags,
   loop limits and reference comparisons.
-- [ ] Display the computed series. Run the staged executable with
+- [x] Display the computed series. Run the staged executable with
   `--scene native --max-frames 120`. Expect 7 through 42, a matching
   reference and exit 0. Include the smoke test in all three native CI jobs.
 - [ ] Stage Windows x64 with `./tools/build_win64.ps1 -Config Release -WarningsAsErrors -Test -Stage -StageDir dist/v0.2.0-win64`.

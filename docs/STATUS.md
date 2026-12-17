@@ -7,7 +7,8 @@ based on tag `v0.1.0` at `bdc4439`. See [ADR-0007](decisions/ADR-0007-static-tra
 | --- | --- | --- |
 | 0 | Branch and scope | Tag and HEAD matched, hooks active. `19b0888` |
 | 1 | Translator, CPU, build and series | 5 Python cases, Debug compiled with /WX, baseline 18/18. `847b638` |
-| 2 | Native execution checks | 22/22 Debug and Release including exhaustive ADC. Test commit. |
+| 2 | Native execution checks | 22/22 Debug and Release including exhaustive ADC. `796f6e2` |
+| 3 | SDL3 demo, CPU benchmark and CI | Windows x64 24/24 twice, 21/21 fidelity, 5 verified batches. Demo commit. |
 
 ## Resume
 

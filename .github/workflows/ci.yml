@@ -81,6 +81,11 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Set up Python for 65C816 translation
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Install Linux build dependencies
         if: runner.os == 'Linux'
         run: |
