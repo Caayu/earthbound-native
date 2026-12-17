@@ -8,7 +8,43 @@ policy; it adds only startup and host-environment notes for Gemini sessions.
 1. Read [AGENTS.md](AGENTS.md), [docs/STATUS.md](docs/STATUS.md), and [docs/NEXT_TASKS.md](docs/NEXT_TASKS.md).
 2. Verify repository state: `git status -sb` and `python tools/install_hooks.py --check`.
 3. Stay strictly inside the active approved milestone and do not spawn subagents unless explicitly requested.
-4. Keep `docs/STATUS.md` updated after each completed block.
+4. Load only the matching workspace skill(s) from `.agents/skills/` on demand (see below).
+5. Keep `docs/STATUS.md` updated after each completed block.
+
+## Agent Skills Strategy
+
+Workspace skills live under `.agents/skills/<name>/SKILL.md` (open Agent Skills
+layout, YAML frontmatter with `name` and `description`).
+
+- **Discovery by toolchain (verified 2026-12-17):**
+  - **Antigravity CLI (`agy` 1.6.0):** natively discovers
+    `.agents/skills/*/SKILL.md` with progressive disclosure (only `name` and
+    `description` are injected at startup; read the full `SKILL.md` only when
+    activated).
+  - **Standalone Gemini CLI (`@google/gemini-cli` 0.23.0):** does not natively
+    discover `SKILL.md` files (no `skills` command or scanner in its compiled
+    `dist/`). Use the table below to read only the matching `SKILL.md` on
+    demand.
+- **Selection rules:**
+  - Read **only** the skill(s) whose trigger matches the current block. Never
+    preload all skills into context.
+  - Read optional subdirectories (`references/`, `scripts/`) only when a
+    `SKILL.md` step requires them.
+  - [AGENTS.md](AGENTS.md) remains the single source of truth; if a skill ever
+    conflicts with `AGENTS.md`, `AGENTS.md` wins.
+
+| Skill | Load when | File |
+| --- | --- | --- |
+| `project-continuity` | Resuming a session, branching, checkpointing `STATUS`/`NEXT_TASKS`/`BUG_REGISTRY`, committing, or closing a milestone | [SKILL.md](.agents/skills/project-continuity/SKILL.md) |
+| `dependency-compliance` | Auditing `candidates/`, verifying licenses/provenance/transitive deps, updating `THIRD_PARTY_NOTICES.md`, or writing licensing ADRs | [SKILL.md](.agents/skills/dependency-compliance/SKILL.md) |
+| `quality-gates` | Running hooks, security/integrity guards, link/skill validators, `unittest`, or writing milestone evidence logs | [SKILL.md](.agents/skills/quality-gates/SKILL.md) |
+| `github-maintenance` | Editing `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `.editorconfig`, templates, or `.github/workflows/` | [SKILL.md](.agents/skills/github-maintenance/SKILL.md) |
+
+Deferred skills (`cpp-engineering`, `native-build`, `pixel-rendering`,
+`platform-portability`, `performance-engineering`, `fidelity-testing`,
+`release-engineering`) are not created yet to avoid speculative instructions;
+their scopes and target milestones are registered in
+[docs/ROADMAP.md](docs/ROADMAP.md#agent-skills-roadmap).
 
 ## Environment Notes
 

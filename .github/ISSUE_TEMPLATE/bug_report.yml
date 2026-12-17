@@ -1,0 +1,62 @@
+name: Bug Report
+description: Report a reproducible defect in repository tooling, scripts, guards, CI, or documentation.
+title: "[bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not attach ROMs, patches, save files, save states, memory dumps, secrets, or screenshots of the original game.**
+        For security vulnerabilities or accidental exposure of proprietary assets, use the private Security tab instead (see `SECURITY.md`).
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Clear, concise description of the defect.
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system, architecture, Python version, Git version, and commit SHA.
+      placeholder: |
+        - OS:
+        - Shell:
+        - Python:
+        - Git:
+        - Commit SHA:
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Minimal reproduction steps using synthetic inputs only.
+      placeholder: |
+        1. Run `...`
+        2. Observe `...`
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected_actual
+    attributes:
+      label: Expected vs. Actual Behavior
+      description: Include exact command output, JSON output, or exit codes when relevant.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: compliance
+    attributes:
+      label: Compliance Confirmation
+      options:
+        - label: This report contains NO ROMs, patches, saves, extracted assets, copyrighted game screenshots, or secrets.
+          required: true
+        - label: This report is NOT a security vulnerability or accidental proprietary-asset exposure.
+          required: true

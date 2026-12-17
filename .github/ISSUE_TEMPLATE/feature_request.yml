@@ -1,0 +1,51 @@
+name: Feature or Architecture Proposal
+description: Propose an improvement aligned with the repository roadmap and ADRs.
+title: "[proposal]: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please review `docs/ROADMAP.md` and `docs/decisions/` before submitting a proposal.
+        **Do not attach proprietary game files, screenshots, or unlicensed third-party code.**
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Goal
+      description: What technical need does this address, and why is it needed now?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Change
+      description: Describe the design, affected modules/tools, and objective acceptance criteria.
+    validations:
+      required: true
+
+  - type: textarea
+    id: roadmap_adr
+    attributes:
+      label: Milestone & ADR Impact
+      description: Which milestone does this target, and does it require a new or superseding ADR or dependency review?
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Simpler or alternative approaches evaluated and why they were not chosen.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: compliance
+    attributes:
+      label: Compliance Confirmation
+      options:
+        - label: This proposal does NOT include or require distributing proprietary game assets or unlicensed third-party code.
+          required: true
