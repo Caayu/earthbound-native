@@ -16,6 +16,9 @@
   CPU, PPU, SPC/DSP, joypad, timing and the `snes_player` CLI smoke test.
 - [x] Run `powershell -File tools/build_win64.ps1 -Config Release -WarningsAsErrors -Test -Stage -StageDir dist/v0.3.0-win64`.
   Expect all tests green and a working x64 player with licenses and hashes.
-- [ ] Run the [standard checks](testing/README.md#standard-commands), expect
+- [x] Run the [standard checks](testing/README.md#standard-commands), expect
   clean exits, verify the staged player with original software, document
   controls, limits and evidence, and refresh the [handoff](HANDOFF.md).
+
+[Windows acceptance](testing/evidence-v0.3.0.md) covers this local delivery.
+No further milestone or remote integration is scheduled.

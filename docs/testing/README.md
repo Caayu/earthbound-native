@@ -40,8 +40,9 @@ python -m unittest discover -s tests -v
 
 # Configure, build, and test native C++20 targets (Windows x64)
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_win64.ps1 -Config Debug -WarningsAsErrors -Test
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_win64.ps1 -Config Release -WarningsAsErrors -Test -Stage -StageDir dist/v0.2.0-win64
-./dist/v0.2.0-win64/earthbound-native.exe --benchmark-native
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_win64.ps1 -Config Release -WarningsAsErrors -Test -Stage -StageDir dist/v0.3.0-win64
+./dist/v0.3.0-win64/earthbound-native.exe --benchmark-native
+python tests/snes_player.py dist/v0.3.0-win64/earthbound-native.exe 180
 
 # Run reproducible 1080p-8K Classic fidelity checks & live frametime benchmarks (outputs in local/)
 python tools/run_render_validation.py
@@ -93,6 +94,11 @@ With `--json`, stdout always contains a single valid JSON object with
 | `2` | `EXIT_ERROR` | Usage error or runtime failure. |
 
 ## Test Suites
+
+- [SNES tests](../../tests/cpp/test_snes.cpp) execute synthetic cartridges
+  in memory. The [Ribbons player smoke test](../../tests/snes_player.py) runs
+  original NTSC and PAL homebrew in a temporary directory. CTest uses dummy
+  video and audio drivers. See [v0.3.0 evidence](evidence-v0.3.0.md).
 
 - [Translator tests](../../tests/test_translate.py) check little-endian operands,
   relative targets and invalid programs. [Native tests](../../tests/cpp/test_cpu.cpp)

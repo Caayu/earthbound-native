@@ -8,16 +8,23 @@ created only when explicitly released.
 
 ## [Unreleased]
 
-### Added
+### SNES Runtime Integration (v0.3.0)
+
+- Added a file picker, local cartridge loading, LakeSnes interpretation,
+  Classic presentation, NTSC/PAL pacing, keyboard and gamepad input and
+  audio playback. Cartridge RAM lasts for one session.
+- Added [original homebrew tests](tests/snes_player.py) and bundled the
+  [player guide](docs/PLAY.md) and LakeSnes license with the Windows build.
+- Launch without arguments for the picker. Use `--scene native` for the
+  experimental static translation demo.
+
+### Native Execution Research (v0.2.0, [CI complete](docs/testing/evidence-v0.2.0.md))
 
 - Build-time 65C816 to C++20 translation for nine instruction forms, bounded
   execution and diagnostics for invalid synthetic programs.
 - Native SDL3 scene with a reference comparison, CPU microbenchmark, generated
   Catch2 fixtures and headless CTest coverage in the three native CI jobs.
-
-### Changed
-
-- The default scene displays the compiled series. Tab cycles through the
+- The native scene displays the compiled series. Tab cycles through the
   earlier scenes. Building now requires Python 3.10+.
 - [Windows verification](docs/testing/evidence-v0.2.0.md) includes 21 offscreen
   checks. The existing 75 Hz fullscreen issue remains open.

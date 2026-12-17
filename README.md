@@ -2,27 +2,33 @@
 
 [![CI](https://github.com/Caayu/earthbound-native/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Caayu/earthbound-native/actions/workflows/ci.yml)
 
-An independent, clean-room native reimplementation and digital-preservation
-project targeting *EarthBound* (USA) / *Mother 2* (Japan) on modern desktop
-platforms, built without distributing any copyrighted game code or assets.
+A desktop application for playing locally supplied SNES software and studying
+static translation of small, original 65C816 programs. No ROMs, firmware or
+proprietary game assets are included.
 
 ## Current Status
 
-**v0.2.0 Native Execution Research** compiles an original 65C816 program
-into C++20 during the build. The default SDL3 scene shows six partial sums
-read from RAM, the final registers and a comparison with the expected result.
-The executable needs no ROM. Gameplay, audio and saves remain out of scope.
+**v0.3.0 SNES Runtime Integration** is verified locally on Windows x64.
+Double-click `earthbound-native.exe` to select a trusted, legally obtained
+`.sfc` or `.smc` file. You can also drop it onto the executable or use
+`earthbound-native.exe --rom "C:\Homebrew\Example.sfc"`.
+**Cartridge RAM is volatile. Progress is lost when the player exits.**
 
-[Build and run the demo](#run-the-demo) · [Controls](#demo-controls--cli-flags) ·
-[Verification results](docs/testing/evidence-v0.2.0.md) · [Project status](docs/STATUS.md)
+[Player guide and controls](docs/PLAY.md) · [Build](#run-the-demo) ·
+[Verification](docs/testing/evidence-v0.3.0.md) · [Status](docs/STATUS.md)
 
-- The Classic renderer scales a 256×224 framebuffer using nearest-neighbor
-  sampling. Square pixels use integer scaling. The optional 8:7 pixel aspect
-  ratio preserves integer scanline heights.
-- Calibration shows color and alignment patterns. Grid exposes spacing errors.
-  Motion uses scrolling stripes and a moving bar to reveal frame discontinuities.
-- The HUD shows refresh rate, VSync and frame time percentiles. The demo can
-  export benchmark JSON and capture live or offscreen BMPs.
+- The x64 application runs natively. Its [LakeSnes adapter](src/snes/runtime.cpp)
+  interprets the cartridge CPU and connects the bus, PPU, audio and controller.
+  The region selects a fixed NTSC or PAL step independent of display refresh.
+- Classic presents 256×224 or 256×239 logical dots, retaining two horizontal
+  samples and both interlaced fields. Scaling uses nearest-neighbor sampling
+  and integer scanline heights, with optional 8:7 pixel aspect correction.
+- Standard LoROM, HiROM and ExHiROM are supported within the limits in the
+  [guide](docs/PLAY.md). Special chips and nonstandard audio initialization
+  may prevent startup. No retail game compatibility is claimed.
+- The separate experimental `--scene native` runs the statically translated
+  synthetic series from v0.2.0. The grid, calibration, motion and native
+  scenes support HUD, BMP capture and benchmark JSON without a cartridge.
 
 **Known issue [BUG-015](docs/BUG_REGISTRY.md#bug-015)** — At 3840×2160 in
 exclusive fullscreen on the tested Windows host, SDL reported 75 Hz and VSync 1
@@ -67,7 +73,7 @@ The chart displays decimal sums with hexadecimal addresses and registers.
   interrupts, stack, device I/O and self-modification.
 - Code must decode linearly to a single final STP. Invalid targets, trailing
   bytes, truncation and unsupported opcodes stop translation. For example,
-  `A9 22 22 DB` fails at `$8002` with opcode `$22`. There is no runtime loader.
+  `A9 22 22 DB` fails at `$8002` with opcode `$22`. Only the build reads these listings.
   See the [design decision](docs/decisions/ADR-0007-static-translation.md).
 
 To try another original listing, add a text file alongside the
@@ -106,7 +112,7 @@ Selected steady-state Release frametime measurements (physical monitor):
 
 ## Technical Principles
 
-- **Clean-room authorship:** Original code only. Local reference clones under
+- **Provenance:** The host is original. The external interpreter is [audited](docs/audit/2026-12-17-snes-cores.md). Local reference clones under
   `candidates/` are git-ignored and excluded unless audited, compatibly
   licensed, and approved via ADR.
 - **Strict IP and binary isolation:** ROMs, patches, saves, save states, game
@@ -135,6 +141,7 @@ programs/         # Original 65C816 hex listings
 src/
   core/           # C++20 stdlib only: CPU, RAM, generated programs and timing
   presentation/   # Depends on core: viewport math, 256x224 Framebuffer, 5x7 font, 4 scenes, HUD
+  snes/           # Bounded cartridge loader and LakeSnes adapter
   platform/       # Depends on core + presentation + PRIVATE SDL3::SDL3: RAII host & offscreen target
   app/            # Entry point, CLI parsing, fixed-timestep loop & benchmark JSON writer
 cmake/            # Warning and sanitizer CMake helpers
@@ -147,7 +154,7 @@ tools/            # Python guards/validators/sync/fidelity/benchmark + build_win
 .codex/           # Conservative project-scoped config.toml (no pinned models)
 .githooks/        # Fail-closed pre-commit guard (LF, mode 100755)
 .github/          # CI workflow, issue forms, PR template
-docs/             # ADRs (0001..0007), audits, testing evidence, STATUS, NEXT_TASKS, HANDOFF
+docs/             # ADRs (0001..0008), audits, testing evidence, STATUS, NEXT_TASKS, HANDOFF
 ```
 
 ## Requirements
@@ -155,7 +162,9 @@ docs/             # ADRs (0001..0007), audits, testing evidence, STATUS, NEXT_TA
 - **Repository tooling & guards:** Git (with POSIX `/bin/sh` for hooks;
   included with Git for Windows) and Python 3.10+ (stdlib only).
 - **Native C++20 build:**
-  - CMake `3.22+`, Ninja and Python 3.10+ for build-time translation.
+  - CMake `3.22+`, Ninja, a C11 compiler and Python 3.10+. The initial build
+    of each preset downloads [pinned LakeSnes sources](docs/decisions/ADR-0008-snes-runtime.md)
+    from GitHub and verifies their digest before compilation.
   - C++20 compiler: MSVC v143+ (Visual Studio 2022 or newer) on Windows x64,
     GCC 12+ / Clang 16+ on Linux, or Apple Clang 15+ on macOS.
   - `vcpkg` (standalone `VCPKG_ROOT` or Visual Studio's bundled `VC\vcpkg`) for
@@ -175,7 +184,7 @@ python tools/install_hooks.py --check
 
 ### Run the Demo
 
-Start in the repository root with a graphical desktop. The demo opens a
+Start in the repository root with a graphical desktop. The experimental demo opens a
 1280×720 window with the native result and a green `PASSED` indicator. Press `Tab`
 to change scenes, `F1` to toggle the overlay and `Q` to quit. Append
 `--max-frames 120` to the launch command for a test that exits automatically.
@@ -183,15 +192,16 @@ to change scenes, `F1` to toggle the overlay and `Q` to quit. Append
 **Windows x64 (PowerShell)**
 
 The build script sets up MSVC, locates vcpkg and stages the executable,
-SDL3 DLL, license files and checksums in `dist\v0.2.0-win64`.
+SDL3 DLL, player guide, license files and checksums in `dist\v0.3.0-win64`.
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_win64.ps1 -Config Release -WarningsAsErrors -Test -Stage -StageDir dist/v0.2.0-win64
-.\dist\v0.2.0-win64\earthbound-native.exe --version
-.\dist\v0.2.0-win64\earthbound-native.exe --scene native
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_win64.ps1 -Config Release -WarningsAsErrors -Test -Stage -StageDir dist/v0.3.0-win64
+.\dist\v0.3.0-win64\earthbound-native.exe --version
+.\dist\v0.3.0-win64\earthbound-native.exe
+.\dist\v0.3.0-win64\earthbound-native.exe --scene native
 ```
 
-Expect `EarthBound Native 0.2.0` from `--version`. Use `--benchmark-native`
+Expect `EarthBound Native 0.3.0` from `--version`. Use `--benchmark-native`
 for a headless timing run with a verified checksum. To repeat the Windows
 validation sweep, run `python tools/run_render_validation.py`.
 This includes fullscreen display mode changes. Add `--skip-live` for offscreen
@@ -276,9 +286,8 @@ interoperability contract:
 | macOS arm64 | Tier 2 (Secondary) | Python 3.12 | `macos-15`, Debug with ASan/UBSan + Release |
 | Linux arm64 | Tier 2 (Secondary) | Planned | Planned |
 
-The table shows the CI configuration. [PR #3 checks](https://github.com/Caayu/earthbound-native/pull/3/checks)
-apply to v0.1.0. This branch has local Windows results only. Linux and macOS
-runs await remote CI.
+The table describes the CI configuration. The [six successful jobs](https://github.com/Caayu/earthbound-native/actions/runs/50184449009)
+cover v0.2.0. Verification of the v0.3.0 player is local to Windows x64.
 
 ## Roadmap Summary
 
@@ -288,7 +297,8 @@ runs await remote CI.
 | `v0.1.0-B` | Public repo docs, `MIT` license, candidate audit, `ADR-0003`–`0004`, CI workflow, link/skill validators, Agent Skills | Completed (PR #1, `3a64b13`) |
 | `v0.1.0-C` | C++20/SDL3 native runtime, `ADR-0002` pixel-perfect demo (up to 4K), `Catch2` tests, multi-agent interop, 3-OS CI | Completed (PR #2, `ffd4bd3`) |
 | `v0.1.0-D` | Classic rendering validation (1080p–8K, `8:7` PAR, refresh/VSync, P50/P95/P99, `Motion` scene, 11/11 skills) | Completed ([PR #3](https://github.com/Caayu/earthbound-native/pull/3)) |
-| `v0.2.0` | Static 65C816 translation, synthetic programs, native demo and benchmark | Verified locally on Windows x64 |
+| `v0.2.0` | Static 65C816 translation, synthetic programs, native demo and benchmark | Completed with [CI](docs/testing/evidence-v0.2.0.md) |
+| `v0.3.0` | SNES compatibility player, controller, audio, Classic and homebrew tests | [Windows x64](docs/testing/evidence-v0.3.0.md) |
 
 ## Proprietary Assets Policy & Licensing
 
@@ -297,7 +307,7 @@ runs await remote CI.
   or screenshots of the original game.
 - Original code, scripts, and documentation are licensed under the **MIT
   License** ([LICENSE](LICENSE), [ADR-0004](docs/decisions/ADR-0004-repository-license.md)).
-- External native dependencies (`SDL3` `3.4.16#1` and test-only `Catch2`
+- External native dependencies ([LakeSnes](docs/decisions/ADR-0008-snes-runtime.md), `SDL3` `3.4.16#1` and test-only `Catch2`
   `3.16.0`) are resolved externally at build time (zero vendored code) and
   documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and
   [ADR-0005](docs/decisions/ADR-0005-native-dependencies-and-vcpkg-baseline.md).
