@@ -10,6 +10,8 @@ Never silently rewrite an `Accepted` ADR; add a new ADR that supersedes it.
 | --- | --- | --- | --- |
 | [ADR-0001](ADR-0001-repository-security-and-pre-commit.md) | Repository Security & Pre-Commit Guard | Accepted | 2026-12-17 |
 | [ADR-0002](ADR-0002-initial-graphics-direction.md) | Initial Graphics Direction | Accepted | 2026-12-17 |
+| [ADR-0003](ADR-0003-technical-foundation-and-cpp-architecture.md) | Technical Foundation & C++ Architecture | Accepted | 2026-12-17 |
+| [ADR-0004](ADR-0004-repository-license.md) | Repository License (`MIT`) | Accepted | 2026-12-17 |
 
 ## Template
 
