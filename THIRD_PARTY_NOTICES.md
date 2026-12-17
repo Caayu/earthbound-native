@@ -1,6 +1,6 @@
 # Third-Party Notices & Provenance
 
-> **Last verified:** 2026-12-17 (`v0.1.0-C`)
+> **Last verified:** 2026-12-17 (`v0.3.0`)
 
 ## 1. Tracked Repository Contents
 
@@ -13,11 +13,8 @@
 - **Third-party binaries or assets incorporated:** None.
 - **Third-party Python/package dependencies:** None (all scripts and tests under
   `tools/` and `tests/` use only the Python 3.10+ standard library).
-- **Third-party native C++ dependencies (resolved externally at build time):**
-  Two pinned upstream libraries (`SDL3` for the runtime host and `Catch2 v3` for
-  automated tests only) plus two `vcpkg` host build helpers, declared via
-  manifest (`vcpkg.json` / `vcpkg-configuration.json`) or resolved via CMake
-  `find_package(CONFIG)`. See Section 2 below and
+- **External native dependencies:** LakeSnes (filtered C sources), SDL3,
+  Catch2 (tests only) and two vcpkg build helpers. See Section 2 below and
   [ADR-0005](docs/decisions/ADR-0005-native-dependencies-and-vcpkg-baseline.md).
 - **Proprietary game data:** None. This repository does **not** include,
   distribute, extract, or link to any ROM image, patch, save file, screenshot,
@@ -28,13 +25,15 @@
 
 ## 2. Approved External Native Dependencies (Not Vendored)
 
-Resolved from canonical upstreams via pinned `vcpkg` Git registry baseline
+LakeSnes is resolved separately under [ADR-0008](docs/decisions/ADR-0008-snes-runtime.md).
+The remaining packages use the pinned `vcpkg` Git registry baseline
 `6ade29bbd5a4c7e99439ec52adbc63c073953a57` (`2026-09-24T19:59:34Z`) or matching
 system CMake packages. Zero source files or binaries from these libraries are
 tracked in Git; local build/staging outputs remain git-ignored.
 
 | Component | Scope | Pinned Version | Upstream URL & Tag / Commit | SPDX License | Redistribution Notice |
 | --- | --- | --- | --- | --- | --- |
+| LakeSnes | SNES interpreter and hardware emulation, excluding boot bytes and front end | 2023-12-02 | [angelo-wf/LakeSnes](https://github.com/angelo-wf/LakeSnes/tree/9db90b86e46a377609305e298dd92d71cd1d4c8a) | MIT | Copyright (c) 2021-2023 angelo_wf and contributors. Include full [LICENSE.txt](https://github.com/angelo-wf/LakeSnes/blob/9db90b86e46a377609305e298dd92d71cd1d4c8a/LICENSE.txt) as `licenses/lakesnes.txt`. See [audit](docs/audit/2026-12-17-snes-cores.md). |
 | **SDL3** (`sdl3`) | Runtime (window, events, input, `SDL_Renderer`) | `3.4.16` (port `#1`) | `https://github.com/libsdl-org/SDL` (`release-3.4.16`, `fa2c02bb6e21974a89ea9824bc53c9932abe5f9c`) | `Zlib AND MIT AND Apache-2.0 AND BSD-3-Clause` | Core SDL3: `Copyright (C) 1997-2026 Sam Lantinga` (`Zlib`). Staged binaries bundle `share/sdl3/copyright` covering bundled `hidapi`, `stb_image.h`, `yuv2rgb`, and `SDL_opengles2_gl2*.h` notices. Linux enables only `x11` and `wayland` (`ibus`/`dbus` excluded). |
 | **Catch2** (`catch2`) | Test-only (`tests/cpp/`, not shipped in runtime binary) | `3.16.0` (port `#0`) | `https://github.com/catchorg/Catch2` (`v3.16.0`, `317ac1ed4c0bb6e6b91eafc817e05c488feffcb3`) | `BSL-1.0` | Boost Software License 1.0 (not redistributed with runtime executable). |
 | `vcpkg-cmake` | Build-time host helper only | `2025-08-07` | `https://github.com/microsoft/vcpkg` (tree `16b9390dfeaca6df7288ba3f827e40e48e5fc942`) | `MIT` | Not linked or redistributed. |
