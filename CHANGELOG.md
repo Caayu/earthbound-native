@@ -8,7 +8,56 @@ created only when explicitly released.
 
 ## [Unreleased]
 
-### Added (`v0.1.0-B` — Professional Repository, Technical Foundation & Agent Skills)
+### Added (`v0.1.0-C` — Native Runtime Foundation)
+
+- [ADR-0005](docs/decisions/ADR-0005-native-dependencies-and-vcpkg-baseline.md)
+  and updated [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) pinning `vcpkg`
+  Git registry baseline `6ade29bbd5a4c7e99439ec52adbc63c073953a57`, `SDL3`
+  `3.4.16#1` (`Zlib AND MIT AND Apache-2.0 AND BSD-3-Clause`, `ibus`/`dbus`
+  excluded on Linux), and test-only `Catch2` `3.16.0` (`BSL-1.0`).
+- Native build configuration: `CMakeLists.txt` (ISO C++20, in-source build
+  rejection), `CMakePresets.json` (CMake 3.22+, Ninja, `win64-*`, `linux-*`,
+  `macos-*`, `system-*`), `cmake/CompilerWarnings.cmake`,
+  `cmake/Sanitizers.cmake`, `vcpkg.json`, and `vcpkg-configuration.json`.
+- Acyclic C++20 runtime modules under `src/`: `core` (fixed-width types,
+  monotonic integer-nanosecond `FrameClock`, `FrameMetrics`), `presentation`
+  (`compute_viewport` integer scaling + optional `8:7` PAR + 4K support,
+  coordinate conversions, `256x224` `ARGB8888` `Framebuffer`, original 5x7
+  bitmap font, `Calibration`/`Grid` procedural scenes, diagnostic HUD),
+  `platform` (RAII `SDL3` host encapsulated behind Pimpl, resizable window,
+  `Windowed`/`Borderless`/`ExclusiveFullscreen`, nearest-neighbor
+  `SDL_Renderer`, BMP capture), and `app` (`earthbound-native` CLI &
+  fixed-timestep game loop).
+- `Catch2 v3` + `CTest` test suites under `tests/cpp/` (`ebn_unit_tests` and
+  `SDL_VIDEODRIVER=dummy` `ebn_host_tests`) covering viewport math, integer
+  scaling, coordinate round-trips, timing, scene rendering, resizing, and
+  subsystem lifecycle.
+- `tools/build_win64.ps1` (pure ASCII, LF, PowerShell 5.1) for reproducible
+  Windows x64 configure, build, test, git-ignored Release staging
+  (`dist/win64-release/` with `SDL3.dll`, legal notices, and `SHA256SUMS.txt`),
+  and launch.
+- Five canonical `v0.1.0-C` Agent Skills (`cpp-engineering`, `native-build`,
+  `pixel-rendering`, `platform-portability`, `release-engineering`; 9 total).
+- Multi-agent interoperability for Gemini / Antigravity CLI, Claude Code, and
+  OpenAI Codex ([ADR-0006](docs/decisions/ADR-0006-multi-agent-interoperability.md)):
+  `CLAUDE.md` (`@AGENTS.md`), updated `GEMINI.md` and `AGENTS.md`,
+  `docs/HANDOFF.md`, `tools/sync_agent_skills.py`, symlink-free synced
+  `.claude/skills/`, conservative `.claude/settings.json` and
+  `.codex/config.toml`, and extended `tools/check_skills.py` +
+  `tests/test_check_skills.py`.
+- Native C++20 matrix job (`windows-latest`, `ubuntu-latest`, `macos-latest`) in
+  `.github/workflows/ci.yml` alongside Python guards and skill-sync check.
+
+### Changed (`v0.1.0-C`)
+
+- Removed `feat/**` from `push.branches` in `.github/workflows/ci.yml` so pull
+  requests no longer trigger duplicate simultaneous runs.
+- Updated `.gitignore` (`vcpkg_installed/`, `.claude/settings.local.json`,
+  `CLAUDE.local.md`, `AGENTS.override.md`, `.gemini/settings.local.json`),
+  `.gitattributes` (C/C++/CMake/PS1/TOML LF), `.editorconfig`, `README.md`, and
+  `docs/testing/README.md`.
+
+### Added (`v0.1.0-B` — Merged to `main` via PR #1, `3a64b13`)
 
 - `README.md` with project overview, honest current status, planned features,
   high-level architecture, setup and test instructions, confirmed vs. planned

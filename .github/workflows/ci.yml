@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - "feat/**"
   pull_request:
   workflow_dispatch:
 
@@ -19,6 +18,7 @@ jobs:
   verify:
     name: Verify (${{ matrix.os }}, Python ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -54,8 +54,82 @@ jobs:
       - name: Verify internal Markdown links and anchors
         run: python tools/check_docs_links.py --repo-root .
 
-      - name: Verify Agent Skills layout and metadata
-        run: python tools/check_skills.py --repo-root .
+      - name: Verify multi-agent skill adapters and metadata
+        run: |
+          python tools/sync_agent_skills.py --repo-root . --check
+          python tools/check_skills.py --repo-root .
 
-      - name: Run automated unit tests (synthetic fixtures only)
+      - name: Run automated Python unit tests (synthetic fixtures only)
         run: python -m unittest discover -s tests -v
+
+  native:
+    name: Native C++20 (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            debug-preset: win64-debug
+            release-preset: win64-release
+            cache-dir: C:\vcpkg-cache
+          - os: ubuntu-latest
+            debug-preset: linux-debug
+            release-preset: linux-release
+            cache-dir: /tmp/vcpkg-cache
+          - os: macos-latest
+            debug-preset: macos-debug
+            release-preset: macos-release
+            cache-dir: /tmp/vcpkg-cache
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build pkg-config libx11-dev libxext-dev \
+            libwayland-dev libxkbcommon-dev libegl1-mesa-dev
+
+      - name: Install macOS build dependencies
+        if: runner.os == 'macOS'
+        run: brew install ninja pkg-config
+
+      - name: Configure MSVC x64 developer environment
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: amd64
+
+      - name: Cache vcpkg binary archives
+        uses: actions/cache@v4
+        with:
+          path: ${{ matrix.cache-dir }}
+          key: vcpkg-${{ runner.os }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
+
+      - name: Configure, build, and test (Debug)
+        shell: bash
+        env:
+          VCPKG_ROOT: ${{ env.VCPKG_INSTALLATION_ROOT }}
+          VCPKG_DEFAULT_BINARY_CACHE: ${{ matrix.cache-dir }}
+          SDL_VIDEODRIVER: dummy
+        run: |
+          mkdir -p "$VCPKG_DEFAULT_BINARY_CACHE"
+          cmake --preset ${{ matrix.debug-preset }} -DEBN_WARNINGS_AS_ERRORS=ON
+          cmake --build --preset ${{ matrix.debug-preset }}
+          ctest --preset ${{ matrix.debug-preset }} --output-on-failure
+
+      - name: Configure, build, and test (Release)
+        shell: bash
+        env:
+          VCPKG_ROOT: ${{ env.VCPKG_INSTALLATION_ROOT }}
+          VCPKG_DEFAULT_BINARY_CACHE: ${{ matrix.cache-dir }}
+          SDL_VIDEODRIVER: dummy
+        run: |
+          cmake --preset ${{ matrix.release-preset }} -DEBN_WARNINGS_AS_ERRORS=ON
+          cmake --build --preset ${{ matrix.release-preset }}
+          ctest --preset ${{ matrix.release-preset }} --output-on-failure

@@ -14,7 +14,7 @@ exit criteria to be verified with recorded evidence and explicit user approval.
   - Initial graphics direction recorded in [ADR-0002](decisions/ADR-0002-initial-graphics-direction.md).
 - **Non-goals:** No renderer, no emulator/recompiler integration, no ROM extraction, no third-party code incorporation, no `git push`.
 
-## `v0.1.0-B` — Professional Repository, Technical Foundation & Agent Skills *(Completed — 2026-12-17, awaiting push/merge)*
+## `v0.1.0-B` — Professional Repository, Technical Foundation & Agent Skills *(Completed — 2026-12-17, PR #1 `3a64b13`)*
 
 - **Goal:** Establish public GitHub presentation, approved repository license, candidate licensing/provenance audit, CI verification, core technical architecture (`ADR-0003`), and on-demand Agent Skills infrastructure.
 - **Deliverables:**
@@ -26,7 +26,7 @@ exit criteria to be verified with recorded evidence and explicit user approval.
   - Workspace Agent Skills infrastructure under `.agents/skills/` implementing the 4 skills needed for `v0.1.0-B` and scheduling the remaining 7 below.
 - **Non-goals:** No C++ build skeleton or renderer yet, no ROM extraction, no third-party code incorporation, no unapproved `git push` or merge.
 
-## `v0.1.0-C` — Minimal Native Host & Presentation Prototype *(Planned)*
+## `v0.1.0-C` — Native Runtime Foundation *(Completed locally — 2026-12-17, awaiting push/merge)*
 
 - **Goal:** Stand up the minimal native window/host shell and classic pixel-art presentation pipeline strictly implementing [ADR-0002](decisions/ADR-0002-initial-graphics-direction.md).
 - **Deliverables:**
