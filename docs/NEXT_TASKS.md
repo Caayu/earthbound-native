@@ -12,7 +12,7 @@ Do **not** push, merge, or advance to `v0.1.0-C` without explicit user approval.
 
 - [x] **Block 1 — Branch & Agent Skills infrastructure**
   - Acceptance: `.agents/skills/{project-continuity,dependency-compliance,quality-gates,github-maintenance}/SKILL.md` created; `GEMINI.md` documents verified discovery (`agy` 1.6.0 vs `@google/gemini-cli` 0.23.0) and selection strategy; `docs/ROADMAP.md` registers all 11 skills (4 active, 7 deferred); committed on `feat/v0.1.0-b-project-foundation` with passing pre-commit hook.
-- [ ] **Block 2 — Candidate licensing & provenance audit**
+- [x] **Block 2 — Candidate licensing & provenance audit**
   - Acceptance: `docs/audit/2026-12-17-candidate-audit.md` documents all 5 `candidates/` repos (URLs, full SHAs, licenses, provenance, transitive deps, submodules, embedded binaries/screenshots, required permissions, verdicts); `THIRD_PARTY_NOTICES.md` updated; zero candidate code incorporated.
 - [ ] **Block 3 — Repository license & ADRs (`ADR-0003`, `ADR-0004`)**
   - Acceptance: User-approved MIT `LICENSE` (`Copyright (c) 2026 Caayu`, original works only) at repo root; `ADR-0003` covers C++ standard, toolchain, build system, dependency management, testing strategy, future module layout, cross-platform strategy, and graphics backend selection criteria; `ADR-0004` records the MIT license decision and third-party boundary; `docs/decisions/README.md` updated.

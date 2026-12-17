@@ -11,8 +11,8 @@
 
 | Block | Scope | Status | Commit / Verification |
 | --- | --- | --- | --- |
-| 1 | Branch `feat/v0.1.0-b-project-foundation` + 4 active Agent Skills + `GEMINI.md` strategy + `docs/ROADMAP.md` 11-skill table | Done | Pending commit (this checkpoint) |
-| 2 | Candidate license & provenance audit (`docs/audit/2026-12-17-candidate-audit.md`) + `THIRD_PARTY_NOTICES.md` update | Pending | — |
+| 1 | Branch `feat/v0.1.0-b-project-foundation` + 4 active Agent Skills + `GEMINI.md` strategy + `docs/ROADMAP.md` 11-skill table | Done | `e6f350d`; pre-commit 8/8 passed |
+| 2 | Candidate license & provenance audit (`docs/audit/2026-12-17-candidate-audit.md`) + `THIRD_PARTY_NOTICES.md` update | Done | Pending commit (this checkpoint) |
 | 3 | MIT `LICENSE`, `ADR-0003` (technical foundation), `ADR-0004` (license decision), `docs/decisions/README.md` | Pending | — |
 | 4 | `check_staged.py --tracked`, `check_docs_links.py`, `check_skills.py`, unit tests, `.gitattributes`, `.github/workflows/ci.yml` | Pending | — |
 | 5 | English `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `.editorconfig`, GitHub issue/PR templates | Pending | — |
