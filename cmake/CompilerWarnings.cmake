@@ -1,0 +1,20 @@
+# Project-wide compiler warning policy (ADR-0003).
+
+function(ebn_set_project_warnings target_name warnings_as_errors)
+    if(MSVC)
+        set(_flags /W4 /permissive- /utf-8 /EHsc)
+        if(warnings_as_errors)
+            list(APPEND _flags /WX)
+        endif()
+    elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
+        set(_flags -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
+        if(warnings_as_errors)
+            list(APPEND _flags -Werror)
+        endif()
+    else()
+        message(AUTHOR_WARNING "No explicit warning flags configured for compiler '${CMAKE_CXX_COMPILER_ID}'.")
+        set(_flags)
+    endif()
+
+    target_compile_options(${target_name} PRIVATE ${_flags})
+endfunction()

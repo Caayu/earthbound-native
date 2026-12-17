@@ -1,0 +1,36 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "earthbound-native",
+  "version-semver": "0.1.0",
+  "description": "Clean-room native runtime and classic pixel-art presentation prototype for EarthBound.",
+  "homepage": "https://github.com/Caayu/earthbound-native",
+  "license": "MIT",
+  "dependencies": [
+    {
+      "name": "sdl3",
+      "default-features": false,
+      "features": [
+        {
+          "name": "x11",
+          "platform": "linux"
+        },
+        {
+          "name": "wayland",
+          "platform": "linux"
+        }
+      ]
+    },
+    "catch2"
+  ],
+  "overrides": [
+    {
+      "name": "sdl3",
+      "version": "3.4.16",
+      "port-version": 1
+    },
+    {
+      "name": "catch2",
+      "version": "3.16.0"
+    }
+  ]
+}

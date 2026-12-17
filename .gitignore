@@ -172,6 +172,7 @@ Makefile
 ipch/
 .cache/
 *.dSYM/
+vcpkg_installed/
 
 # Native binaries, libraries, packages & debug symbols
 *.[eE][xX][eE]
