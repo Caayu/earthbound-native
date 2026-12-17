@@ -1,22 +1,23 @@
 # Project Status
 
 > **Last updated:** 2026-12-17  
-> **Active milestone:** `v0.1.0-C` — Native Runtime Foundation *(In progress)*  
-> **Overall status:** `v0.1.0-B` merged into `main` at `3a64b13` (PR #1, all CI checks passed); `v0.1.0-C` authorized and executing on `feat/v0.1.0-c-native-runtime`  
+> **Active milestone:** `v0.1.0-C` — Native Runtime Foundation *(Completed locally — awaiting push/PR approval)*  
+> **Overall status:** Ready for review — all `v0.1.0-C` blocks (including C++20/SDL3 executable, live 720p/4K validation, 5 new skills, and Gemini/Claude Code/Codex interop) completed on `feat/v0.1.0-c-native-runtime`; **do not advance to `v0.1.0-D`** without explicit user approval  
 > **Branch:** `feat/v0.1.0-c-native-runtime` (branched from `main` at `3a64b13`; local only, **no push performed**)  
-> **Approved repository license:** `MIT` (exclusively for original code, tools, and docs; copyright holder `Caayu`; see `LICENSE` and [ADR-0004](decisions/ADR-0004-repository-license.md); GitHub `licenseInfo` confirmed `mit`)
+> **Approved repository license:** `MIT` (exclusively for original code, tools, and docs; copyright holder `Caayu`; GitHub `licenseInfo` confirmed `mit`)
 
 ## Block Checkpoint (`v0.1.0-C`)
 
 | Block | Scope | Status | Commit / Verification |
 | --- | --- | --- | --- |
-| 0 | Push `v0.1.0-B`, open PR #1, pass CI (`ubuntu-latest` 3.10/3.12, `windows-latest` 3.12, `macos-latest` 3.12), merge to `main`, create `feat/v0.1.0-c-native-runtime` | Done | Merged PR #1 at `3a64b13` (8/8 checks passed across `push` run `50154228050` and `pull_request` run `50154279701` after rerunning transient macOS queue timeout) |
+| 0 | Push `v0.1.0-B`, PR #1, pass all 8 CI checks (`ubuntu` 3.10/3.12, `windows` 3.12, `macos` 3.12), merge to `main`, create `feat/v0.1.0-c-native-runtime` | Done | Merged PR #1 at `3a64b13` (reran 1 transient macOS runner-queue timeout on run `50154279701`; 8/8 passed) |
 | 1 | `ADR-0005` (pinned `SDL3` `3.4.16#1`, `Catch2` `3.16.0`, `vcpkg` baseline `6ade29bb`), `docs/decisions/README.md`, `THIRD_PARTY_NOTICES.md` | Done | `25988c6`; `check_docs_links` 116/116 |
-| 2 | Five `v0.1.0-C` Agent Skills (`cpp-engineering`, `native-build`, `pixel-rendering`, `platform-portability`, `release-engineering`), `GEMINI.md`, `docs/ROADMAP.md`, `vcpkg.json`, `vcpkg-configuration.json`, CMake/Ninja/Presets skeleton | Done | `79fdba4` + `HEAD`; `check_skills` 9/9, `check_docs_links` 145/145 |
-| 3 | `src/core` (types, monotonic integer-ns clock/metrics) & `src/presentation` (viewport, integer scaling, coordinate conversion, framebuffer, bitmap font, procedural demo scene, HUD) | Pending | — |
-| 4 | `src/platform` (SDL3 RAII host, window/fullscreen/borderless, input, `SDL_Renderer`, BMP capture) & `src/app` (`main.cpp` game loop & CLI) | Pending | — |
-| 5 | `tests/cpp` (`Catch2 v3` + `CTest`), Debug & Release Windows x64 builds, real-window validation & local visual captures (`local/evidence/`) | Pending | — |
-| 6 | PowerShell reproducible build/stage/run script (`tools/build_win64.ps1`), staged Release deliverable (`dist/win64-release/`), CI/README/CHANGELOG/evidence closeout | Pending | — |
+| 2 | `vcpkg.json`, `vcpkg-configuration.json`, `cmake/`, `CMakePresets.json`, `.gitignore`/`.gitattributes`/`.editorconfig` + 5 new Agent Skills, `GEMINI.md`, `docs/ROADMAP.md` | Done | `79fdba4`, `c42b1a8`; `check_skills` 9/9, `check_docs_links` 145/145 |
+| 3 | `src/core` & `src/presentation` (types, `FrameClock`, `FrameMetrics`, viewport/integer scaling/8:7 PAR, coordinate math, `256x224` `Framebuffer`, 5x7 font, `Calibration`/`Grid` scenes, HUD) | Done | `f8cae5e`; zero OS/SDL headers |
+| 4 | `src/platform` & `src/app` + `CMakeLists.txt` (RAII `SDL3` host, `Windowed`/`Borderless`/`ExclusiveFullscreen`, nearest-neighbor `SDL_Renderer`, BMP capture, fixed-timestep loop, CLI) | Done | `39d88a2`; in-source build rejected (`exit 1`) |
+| 5 | `tests/cpp` (`Catch2 v3` + `CTest`), `tools/build_win64.ps1`, Debug & Release builds (`/WX`), live Windows `direct3d11` validation (720p & native 4K), staged `dist/win64-release/` | Done | `3474357`, `7ffb4df`; Debug `17/17` (`0.56s`), Release `17/17` (`0.52s`), 0 warnings, 5 live captures + pixel-exact assertions passed, `SHA256SUMS.txt` verified |
+| 6 | Multi-agent interoperability (`ADR-0006`, `CLAUDE.md`, `GEMINI.md`, `AGENTS.md`, `docs/HANDOFF.md`, `tools/sync_agent_skills.py`, `.claude/skills/`, `.claude/settings.json`, `.codex/config.toml`, extended `check_skills.py` & tests) | Done | `ebf36ae`; `sync_agent_skills --check` 9/9, `codex debug prompt-input` `exit 0` (9/9 skills + `AGENTS.md`) |
+| 7 | CI native matrix (`.github/workflows/ci.yml`), `README.md`, `CHANGELOG.md`, `docs/testing/{README,evidence-v0.1.0-C}.md`, final checkpoint & `docs/HANDOFF.md` | Done | `8a63f47` + `HEAD`; `unittest` 25/25 (`21.507s`), see [evidence-v0.1.0-C.md](testing/evidence-v0.1.0-C.md) |
 
 ## Previous Completed Milestones
 
@@ -25,16 +26,15 @@
 
 ## Environment & Local State
 
-- **OS / Shell:** Windows, PowerShell 5.1
-- **Python:** `3.15.2` (stdlib only)
-- **Git:** `2.52.0.windows.1` (`core.hooksPath = .githooks` set locally)
-- **Native toolchain:** Visual Studio 18 Community (`MSVC 14.52.37025`, `cl 19.52.37029` for x64), bundled `vcpkg` (`2026-09-26-51bf87ca6e9bf3e622d84ff323bd202ab1ca0c0b`), CMake `4.3.4`, Ninja `1.13.2`
-- **Local `vcpkg` cache:** Warmed in `%LOCALAPPDATA%\vcpkg\archives` for `sdl3:x64-windows@3.4.16#1` and `catch2:x64-windows@3.16.0` (verified via temp probe before editing repo)
-- **Remote repository:** `https://github.com/Caayu/earthbound-native.git` (`PUBLIC`; `main` at `3a64b13`; `feat/v0.1.0-b-project-foundation` deleted after merge)
-- **Local ROM:** `EarthBound (USA).sfc` (3,145,728 bytes, untracked, git-ignored at `.gitignore:10`, untouched)
-- **Local candidates:** `candidates/` (5 clones, untracked, git-ignored at `.gitignore:129`, none incorporated)
+- **OS / Shell:** Windows, PowerShell 5.1; display observed at native `3840x2160` 120 Hz (200% DPI scaling)
+- **Python / Git:** Python `3.15.2` (stdlib only), Git `2.52.0.windows.1` (`core.hooksPath = .githooks`)
+- **Native toolchain:** Visual Studio 18 Community (`MSVC 14.52.37025`, `cl 19.52.37029` x64), bundled `vcpkg` (`2026-09-26-51bf87ca6e9bf3e622d84ff323bd202ab1ca0c0b`), CMake `4.3.4`, Ninja `1.13.2`
+- **Agent CLIs installed:** `agy` `1.6.0`, `@google/gemini-cli` `0.23.0`, `claude` `2.1.352`, `codex-cli` `0.178.0` (global user configs untouched)
+- **Staged Release bundle (git-ignored):** `dist/win64-release/earthbound-native.exe` (82,944 bytes, SHA-256 `73535f08e5d2b7e8b5b973ec1eba7123378db28882a83eb146056c0b837029dd`) + `SDL3.dll` + notices + `SHA256SUMS.txt`
+- **Local visual captures (git-ignored):** `local/evidence/01..05.{bmp,png}` (procedural original demo only)
+- **Local ROM & candidates:** `EarthBound (USA).sfc` (3,145,728 bytes, untouched, ignored) and `candidates/` (5 clones, 0 incorporated, ignored)
 
 ## Resume Immediately If Interrupted
 
-1. Run `git status -sb`, `git log -n 5 --oneline`, and `python tools/install_hooks.py --check`.
-2. Continue the next pending block in the table above using [docs/NEXT_TASKS.md](NEXT_TASKS.md) on `feat/v0.1.0-c-native-runtime`.
+1. Run `git status -sb`, `git log -n 8 --oneline`, and `python tools/install_hooks.py --check`.
+2. Read [docs/HANDOFF.md](HANDOFF.md) and [docs/NEXT_TASKS.md](NEXT_TASKS.md). Confirm explicit user approval before pushing `feat/v0.1.0-c-native-runtime` or starting `v0.1.0-D`.
