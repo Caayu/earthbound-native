@@ -211,7 +211,7 @@ full details (including the Agent Skills implementation schedule).
 | Milestone | Focus | Status |
 | --- | --- | --- |
 | `v0.1.0-A` | Security guard, hardened `.gitignore`/`.gitattributes`, `verify_rom.py`, ADRs `0001`–`0002`, baseline governance | Completed (2026-12-17) |
-| `v0.1.0-B` | Public repo docs, `MIT` license, candidate audit, `ADR-0003`–`0004`, CI workflow, link/skill validators, Agent Skills | Current milestone |
+| `v0.1.0-B` | Public repo docs, `MIT` license, candidate audit, `ADR-0003`–`0004`, CI workflow, link/skill validators, Agent Skills | Completed (2026-12-17) |
 | `v0.1.0-C` | Minimal C++20 native host, CMake/Ninja build skeleton, `ADR-0002` pixel-art prototype (synthetic patterns only) | Planned |
 | `v0.2.0+` | Local ROM validation/asset loader, core execution layer, audio, input, saves, differential fidelity tests | Future |
 

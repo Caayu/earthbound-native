@@ -14,7 +14,7 @@ exit criteria to be verified with recorded evidence and explicit user approval.
   - Initial graphics direction recorded in [ADR-0002](decisions/ADR-0002-initial-graphics-direction.md).
 - **Non-goals:** No renderer, no emulator/recompiler integration, no ROM extraction, no third-party code incorporation, no `git push`.
 
-## `v0.1.0-B` — Professional Repository, Technical Foundation & Agent Skills *(In Progress)*
+## `v0.1.0-B` — Professional Repository, Technical Foundation & Agent Skills *(Completed — 2026-12-17, awaiting push/merge)*
 
 - **Goal:** Establish public GitHub presentation, approved repository license, candidate licensing/provenance audit, CI verification, core technical architecture (`ADR-0003`), and on-demand Agent Skills infrastructure.
 - **Deliverables:**
