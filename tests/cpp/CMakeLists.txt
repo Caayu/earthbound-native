@@ -1,0 +1,51 @@
+include(Catch)
+
+add_executable(ebn_unit_tests
+    test_coordinates.cpp
+    test_demo_scene.cpp
+    test_timing.cpp
+    test_viewport.cpp
+)
+
+target_link_libraries(ebn_unit_tests
+    PRIVATE
+        ebn_core
+        ebn_presentation
+        Catch2::Catch2WithMain
+)
+
+ebn_set_project_warnings(ebn_unit_tests ${EBN_WARNINGS_AS_ERRORS})
+ebn_enable_sanitizers(ebn_unit_tests ${EBN_ENABLE_SANITIZERS})
+
+catch_discover_tests(ebn_unit_tests
+    DISCOVERY_MODE PRE_TEST
+)
+
+add_executable(ebn_host_tests
+    test_window_host.cpp
+)
+
+target_link_libraries(ebn_host_tests
+    PRIVATE
+        ebn_core
+        ebn_presentation
+        ebn_platform
+        Catch2::Catch2WithMain
+)
+
+ebn_set_project_warnings(ebn_host_tests ${EBN_WARNINGS_AS_ERRORS})
+ebn_enable_sanitizers(ebn_host_tests ${EBN_ENABLE_SANITIZERS})
+
+if(WIN32)
+    add_custom_command(TARGET ebn_host_tests POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            $<TARGET_FILE:SDL3::SDL3>
+            $<TARGET_FILE_DIR:ebn_host_tests>
+        COMMENT "Copying SDL3 runtime DLL next to ebn_host_tests.exe"
+    )
+endif()
+
+add_test(NAME ebn_host_tests COMMAND ebn_host_tests)
+set_tests_properties(ebn_host_tests PROPERTIES
+    ENVIRONMENT "SDL_VIDEODRIVER=dummy"
+)
