@@ -105,6 +105,30 @@ jobs:
         with:
           arch: amd64
 
+      - name: Resolve vcpkg root and verify Ninja
+        shell: bash
+        run: |
+          if [ -z "${VCPKG_ROOT:-}" ] && [ -n "${VCPKG_INSTALLATION_ROOT:-}" ]; then
+            VCPKG_ROOT="$VCPKG_INSTALLATION_ROOT"
+          fi
+          if [ -z "${VCPKG_ROOT:-}" ]; then
+            for cand in "C:/vcpkg" "/usr/local/share/vcpkg"; do
+              if [ -f "$cand/scripts/buildsystems/vcpkg.cmake" ]; then
+                VCPKG_ROOT="$cand"
+                break
+              fi
+            done
+          fi
+          if [ -z "${VCPKG_ROOT:-}" ] || [ ! -f "$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" ]; then
+            echo "ERROR: vcpkg.cmake not found (VCPKG_ROOT='${VCPKG_ROOT:-}')" >&2
+            exit 1
+          fi
+          echo "VCPKG_ROOT=$VCPKG_ROOT" >> "$GITHUB_ENV"
+          echo "Resolved VCPKG_ROOT=$VCPKG_ROOT"
+          "$VCPKG_ROOT/vcpkg" --version || true
+          which ninja
+          ninja --version
+
       - name: Cache vcpkg binary archives
         uses: actions/cache@v4
         with:
@@ -114,7 +138,6 @@ jobs:
       - name: Configure, build, and test (Debug)
         shell: bash
         env:
-          VCPKG_ROOT: ${{ env.VCPKG_INSTALLATION_ROOT }}
           VCPKG_DEFAULT_BINARY_CACHE: ${{ matrix.cache-dir }}
           SDL_VIDEODRIVER: dummy
         run: |
@@ -126,7 +149,6 @@ jobs:
       - name: Configure, build, and test (Release)
         shell: bash
         env:
-          VCPKG_ROOT: ${{ env.VCPKG_INSTALLATION_ROOT }}
           VCPKG_DEFAULT_BINARY_CACHE: ${{ matrix.cache-dir }}
           SDL_VIDEODRIVER: dummy
         run: |
