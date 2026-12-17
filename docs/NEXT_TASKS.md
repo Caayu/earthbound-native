@@ -2,7 +2,7 @@
 
 ## v0.2.0 — Native Execution Research
 
-- [ ] Decode and emit C++ for synthetic programs. Run
+- [x] Decode and emit C++ for synthetic programs. Run
   `python -m unittest discover -s tests -p test_translate.py -v` and expect
   correct widths, signed targets and diagnostics for malformed programs.
 - [ ] Compile and execute generated programs. Run

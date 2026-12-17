@@ -26,6 +26,22 @@ include(Sanitizers)
 include(CTest)
 
 find_package(SDL3 CONFIG REQUIRED)
+find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+
+function(ebn_translate target listing)
+    get_filename_component(name "${listing}" NAME_WE)
+    set(output "${CMAKE_CURRENT_BINARY_DIR}/${name}.generated.cpp")
+    set(tool "${PROJECT_SOURCE_DIR}/tools/translate.py")
+    set(input "${CMAKE_CURRENT_SOURCE_DIR}/${listing}")
+    add_custom_command(
+        OUTPUT "${output}"
+        COMMAND Python3::Interpreter "${tool}" "${input}" "${output}"
+        DEPENDS "${tool}" "${input}"
+        COMMENT "Translating 65C816 program ${name} to C++20"
+        VERBATIM
+    )
+    target_sources(${target} PRIVATE "${output}")
+endfunction()
 
 add_subdirectory(src)
 

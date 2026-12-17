@@ -1,8 +1,12 @@
 add_library(ebn_core STATIC
     clock.cpp
     clock.hpp
+    cpu.hpp
+    series.hpp
     types.hpp
 )
+
+ebn_translate(ebn_core ../../programs/series.txt)
 
 target_include_directories(ebn_core
     PUBLIC

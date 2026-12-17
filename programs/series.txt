@@ -1,0 +1,11 @@
+; Original 65C816 demo. The host supplies the increment at $2000.
+; Keep each partial sum in reverse address order, then reload the total.
+A9 00       ; $8000  LDA #0
+A2 06       ; $8002  LDX #6
+18          ; $8004  CLC
+6D 00 20    ; $8005  ADC $2000
+9D 00 21    ; $8008  STA $2100,X
+CA          ; $800B  DEX
+D0 F6       ; $800C  BNE $8004
+AD 01 21    ; $800E  LDA $2101
+DB          ; $8011  STP
