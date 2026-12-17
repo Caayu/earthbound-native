@@ -8,36 +8,82 @@ platforms, built without distributing any copyrighted game code or assets.
 
 ## Current Status
 
-- **Milestone:** `v0.1.0-C` — Native Runtime Foundation *(Completed locally on
-  `feat/v0.1.0-c-native-runtime`; awaiting push/PR review)*.
-- **Implemented today:**
-  - **Native C++20 runtime prototype (`earthbound-native`):** ISO C++20, CMake
+- **Milestone:** `v0.1.0-D` — Classic Rendering Validation *(Completed locally on
+  `feat/v0.1.0-d-classic-rendering-validation`; awaiting push/PR review)*.
+- **Implemented & validated today (Classic scope only per [ADR-0002](docs/decisions/ADR-0002-initial-graphics-direction.md)):**
+  - **Native C++20 runtime (`earthbound-native` `0.1.0-d`):** ISO C++20, CMake
     3.22+ (`CMakePresets.json`), Ninja, pinned `vcpkg` manifest mode (`SDL3`
     `3.4.16#1`, `Catch2` `3.16.0`), and RAII ownership with zero SDL/OS headers
     leaking outside `src/platform/*.cpp`.
-  - **Classic pixel-art presentation ([ADR-0002](docs/decisions/ADR-0002-initial-graphics-direction.md)):**
-    Experimental `256x224` `ARGB8888` framebuffer, nearest-neighbor sampling,
-    centered integer scaling (verified up to native 4K `3840x2160` at `9x` =
-    `2304x2016`), optional `8:7` PAR toggle, resizable window, borderless and
-    exclusive fullscreen modes, monotonic integer-nanosecond fixed-timestep
-    loop, original procedural demo scenes (`Calibration` and `Grid`) with a
-    built-in 5x7 bitmap font, optional diagnostic HUD overlay (FPS, frametime,
-    resolution, scale, mode, renderer), and BMP frame capture.
-  - **Automated verification:** `Catch2 v3` + `CTest` suites (`tests/cpp/`) plus
-    Python 3.10+ stdlib guards, link/skill validators, and `unittest` suites
+  - **Validated Classic pixel-art presentation:**
+    - Experimental `256x224` `ARGB8888` framebuffer with verified
+      `SDL_SCALEMODE_NEAREST` sampling and zero interpolated colors (39-color
+      discrete procedural palette).
+    - Exact centered integer scaling validated from `1x` through **8K**:
+      `1080p` (`4x` = `1024x896`), `1440p` (`6x` = `1536x1344`), `4K` (`9x` =
+      `2304x2016`), and `8K` (`19x` = `4864x4256` via `direct3d11` GPU offscreen
+      render target; `1080p`/`1440p`/`4K` also verified on physical output).
+    - Optional **`8:7` PAR** correction (`64:49 ≈ 1.3061` DAR) keeping strictly
+      integer vertical scanline counts (`0` vertical mismatches; DAR error
+      `0.0244%` at 1080p/1440p, `0.0054%` at 4K, `0.0026%` at 8K).
+    - Cross-resolution deterministic regression invariance: `1080p`, `1440p`,
+      `4K`, and `8K` captures (`1:1` and `8:7`) reconstruct the exact same
+      `256x224` SHA-256 hash per scene/tick.
+    - Three original procedural scenes (`Calibration`, `Grid`, and `Motion`
+      with sweeping 4px tear-test bar, 1px scroll stripes/checkerboard, and
+      tick parity badge) plus a built-in 5x7 bitmap font.
+    - Resizable window, borderless and exclusive fullscreen (with target
+      `--refresh-hz` selection and automatic desktop mode restoration),
+      VSync interval control (`-1`/`0`/`1`/`2`), and BMP capture (live or
+      offscreen `--offscreen-size`).
+    - Monotonic integer-nanosecond fixed-timestep loop (`~60.0988 Hz` NTSC) with
+      allocation-free rolling **P50/P95/P99** frametime metrics, 6-line
+      diagnostic HUD overlay, and `--benchmark-json` export.
+  - **Automated verification:** `Catch2 v3` + `CTest` suites (`tests/cpp/`),
+    pixel-exact fidelity & benchmark tools (`tools/check_render_fidelity.py`,
+    `tools/run_render_validation.py`), and Python 3.10+ stdlib guards/validators
     (`tools/`, `tests/`), all using synthetic/original fixtures only.
   - **Multi-agent interoperability ([ADR-0006](docs/decisions/ADR-0006-multi-agent-interoperability.md)):**
     `AGENTS.md` as single source of truth, lean `GEMINI.md` and `CLAUDE.md`
-    entrypoints, 9 canonical Agent Skills (`.agents/skills/`), deterministic
-    symlink-free Claude Code adapters (`.claude/skills/`), conservative
-    `.claude/settings.json` and `.codex/config.toml`, and universal
-    [docs/HANDOFF.md](docs/HANDOFF.md).
-  - **Not yet implemented:** ROM asset loader, core game execution layer, audio
-    pipeline, and save persistence (deferred to `v0.2.0+`).
+    entrypoints, all **11/11** planned canonical Agent Skills
+    (`.agents/skills/`), deterministic symlink-free Claude Code adapters
+    (`.claude/skills/`), conservative `.claude/settings.json` and
+    `.codex/config.toml`, and universal [docs/HANDOFF.md](docs/HANDOFF.md).
+  - **Not implemented (out of Classic scope / future `v0.2.0+`):** No lighting,
+    no AI/ML upscaling, no generative filters, no mandatory CRT/scanline/bloom
+    effects, and no ROM asset loader, core game execution, audio, or save
+    persistence yet.
 
-See [docs/STATUS.md](docs/STATUS.md) for the live checkpoint,
-[docs/NEXT_TASKS.md](docs/NEXT_TASKS.md) for acceptance criteria, and
-[docs/ROADMAP.md](docs/ROADMAP.md) for milestone boundaries.
+See [docs/STATUS.md](docs/STATUS.md), [docs/NEXT_TASKS.md](docs/NEXT_TASKS.md),
+and [docs/testing/evidence-v0.1.0-D.md](docs/testing/evidence-v0.1.0-D.md).
+
+## Validated Classic Rendering Summary (`v0.1.0-D`)
+
+Measured on Windows x64 (`direct3d11`, `max_texture_size = 16384`,
+`SDL_SCALEMODE_NEAREST = true`) with the staged Release binary via
+`python tools/run_render_validation.py` (30 warmup frames discarded; full tables
+and caveats in [evidence-v0.1.0-D.md](docs/testing/evidence-v0.1.0-D.md)):
+
+| Target | `1:1` Scale & Viewport | `8:7` PAR Viewport (DAR err) | Validation Method |
+| --- | --- | --- | --- |
+| `1920x1080` (1080p) | `4x` (`448,92` `1024x896`) | `1170x896` (`0.0244%`) | Physical fullscreen + GPU offscreen (`0` blur/shimmer) |
+| `2560x1440` (1440p) | `6x` (`512,48` `1536x1344`) | `1755x1344` (`0.0244%`) | Physical fullscreen + GPU offscreen (`0` blur/shimmer) |
+| `3840x2160` (4K UHD) | `9x` (`768,72` `2304x2016`) | `2633x2016` (`0.0054%`) | Physical borderless/fullscreen + GPU offscreen (`0` blur/shimmer) |
+| `7680x4320` (8K UHD) | `19x` (`1408,32` `4864x4256`) | `5559x4256` (`0.0026%`) | Real GPU offscreen render target (`0` blur/shimmer; panel caps at `4096x2160`) |
+
+Selected steady-state Release frametime measurements (physical monitor):
+
+| Mode | Refresh / VSync | FPS | P50 (ms) | P95 (ms) | P99 (ms) | Max (ms) | Spikes (`>1.5x`) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Borderless `4K` `1:1` | `120 Hz` / `vs=1` | `120.0` | `8.33` | `8.40` | `8.50` | `8.50` | `0` |
+| Borderless `4K` `8:7` | `120 Hz` / `vs=1` | `120.0` | `8.33` | `8.40` | `8.46` | `8.51` | `0` |
+| Borderless `4K` `1:1` | `120 Hz` / `vs=2` | `60.0` | `16.66` | `16.87` | `16.91` | `16.91` | `0` |
+| Borderless `4K` `1:1` | `120 Hz` / `vs=0` | `2566.1` | `0.38` | `0.45` | `0.59` | `0.74` | n/a |
+| Fullscreen `1080p` | `60 Hz` / `vs=1` | `60.0` | `16.68` | `16.84` | `17.09` | `17.11` | `0` |
+| Fullscreen `1440p` | `120 Hz` / `vs=1` | `120.0` | `8.34` | `8.41` | `8.55` | `8.58` | `0` |
+| Fullscreen `4K` | `60 Hz` / `vs=1` | `60.0` | `16.66` | `16.78` | `16.85` | `16.88` | `0` |
+| Fullscreen `4K` | `100 Hz` / `vs=1` | `100.0` | `10.00` | `10.08` | `10.24` | `10.26` | `0` |
+| Fullscreen `4K` (`Motion`) | `120 Hz` / `vs=1` | `120.0` | `8.33` | `8.41` | `8.55` | `8.62` | `0` |
 
 ## Technical Principles
 
@@ -67,16 +113,16 @@ stay testable without a GPU context or OS headers:
 
 ```text
 src/
-  core/           # C++20 stdlib only: fixed-width types, FrameClock, FrameMetrics
-  presentation/   # Depends on core: viewport math, 256x224 Framebuffer, font, demo scenes, HUD
-  platform/       # Depends on core + presentation + PRIVATE SDL3::SDL3: RAII host & renderer
-  app/            # Entry point, CLI parsing, fixed-timestep loop wiring
+  core/           # C++20 stdlib only: fixed-width types, FrameClock, FrameMetrics, FrameRecorder
+  presentation/   # Depends on core: viewport math, 256x224 Framebuffer, 5x7 font, 3 scenes, HUD
+  platform/       # Depends on core + presentation + PRIVATE SDL3::SDL3: RAII host & offscreen target
+  app/            # Entry point, CLI parsing, fixed-timestep loop & benchmark JSON writer
 cmake/            # Warning and sanitizer CMake helpers
 tests/
   cpp/            # Catch2 v3 + CTest native suites (unit + dummy-driver host tests)
   test_*.py       # Python unittest suites (synthetic fixtures only)
-tools/            # Python guards/validators/sync + build_win64.ps1
-.agents/skills/   # 9 canonical Agent Skills (single source of truth)
+tools/            # Python guards/validators/sync/fidelity/benchmark + build_win64.ps1
+.agents/skills/   # 11 canonical Agent Skills (single source of truth)
 .claude/          # Synced Claude Code skill adapters + conservative settings.json
 .codex/           # Conservative project-scoped config.toml (no pinned models)
 .githooks/        # Fail-closed pre-commit guard (LF, mode 100755)
@@ -123,6 +169,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_win64.ps1 -Confi
 
 # Launch the staged Release demo
 .\dist\win64-release\earthbound-native.exe
+
+# Run reproducible 1080p-8K fidelity + live benchmark suite (outputs in git-ignored local/)
+python tools/run_render_validation.py
 ```
 
 Or run `cmake` directly from an x64 Developer Command Prompt with `VCPKG_ROOT`
@@ -138,16 +187,18 @@ ctest --preset win64-release --output-on-failure
 
 ### Demo Controls & CLI Flags
 
-- **Keys:** `WASD`/Arrows move crosshair, `Tab` switch scene (`Calibration` /
-  `Grid`), `P`/`Space` pause, `R` reset, `F1` toggle HUD, `F2` toggle aspect
-  ratio (`1:1` / `8:7`), `F10` cycle `Windowed`/`Borderless`/`Fullscreen`,
-  `F11` toggle borderless fullscreen, `Alt+Enter` toggle exclusive fullscreen,
-  `F12` capture BMP to git-ignored `local/evidence/`, `Esc` exit fullscreen or
-  quit when windowed, `Q` quit.
+- **Keys:** `WASD`/Arrows move crosshair, `Tab` cycle scene (`Calibration` /
+  `Grid` / `Motion`), `P`/`Space` pause, `R` reset, `F1` toggle HUD, `F2` toggle
+  aspect ratio (`1:1` / `8:7`), `F3` toggle VSync (`1` / `0`), `F10` cycle
+  `Windowed`/`Borderless`/`Fullscreen`, `F11` toggle borderless fullscreen,
+  `Alt+Enter` toggle exclusive fullscreen, `F12` capture BMP to git-ignored
+  `local/evidence/`, `Esc` exit fullscreen or quit when windowed, `Q` quit.
 - **CLI:** `--width`, `--height`, `--mode windowed|borderless|fullscreen`,
-  `--aspect square|8:7`, `--scene calibration|grid`, `--hud` / `--no-hud`,
-  `--vsync` / `--no-vsync`, `--max-frames <n>`, `--capture-bmp <path>`,
-  `--version`, `--help`.
+  `--refresh-hz <hz>`, `--aspect square|8:7`, `--scene calibration|grid|motion`,
+  `--hud` / `--no-hud`, `--vsync` / `--no-vsync`,
+  `--vsync-interval <-1|0|1|2>`, `--warmup-frames <n>`, `--max-frames <n>`,
+  `--deterministic-ticks <n>`, `--offscreen-size <WxH>`, `--capture-bmp <path>`,
+  `--benchmark-json <path>`, `--info-json`, `--version`, `--help`.
 
 ### 3. Repository Guards & Python Tests
 
@@ -190,11 +241,11 @@ interoperability contract:
 
 ## Target Platforms
 
-| Platform | Tier | Python Tooling & Guards | Native C++20 Build (`v0.1.0-C`) |
+| Platform | Tier | Python Tooling & Guards | Native C++20 Build |
 | --- | --- | --- | --- |
-| Windows x64 | Tier 1 (Primary) | **Confirmed** (local + PR #1 CI) | **Confirmed** (MSVC 14.52, Debug & Release, 17/17 CTest, live `direct3d11` 720p & 4K) |
-| Linux x64 | Tier 1 (Primary) | **Confirmed** (PR #1 CI, Python 3.10 & 3.12) | Configured (`linux-debug`/`linux-release` + CI); **awaiting remote CI run** |
-| macOS arm64 | Tier 2 (Secondary) | **Confirmed** (PR #1 CI, Python 3.12) | Configured (`macos-debug`/`macos-release` + CI); **awaiting remote CI run** |
+| Windows x64 | Tier 1 (Primary) | **Confirmed** (local + PR #1/#2 CI) | **Confirmed** (PR #2 CI `ffd4bd3` + local `direct3d11` 1080p–4K live & 8K offscreen) |
+| Linux x64 | Tier 1 (Primary) | **Confirmed** (PR #1/#2 CI, Python 3.10 & 3.12) | **Confirmed** (PR #2 CI `ffd4bd3`, Debug ASan/UBSan + Release + CTest, `-Werror`) |
+| macOS arm64 | Tier 2 (Secondary) | **Confirmed** (PR #1/#2 CI, Python 3.12) | **Confirmed** (PR #2 CI `ffd4bd3`, `macos-15`, Debug ASan/UBSan + Release + CTest, `-Werror`) |
 | Linux arm64 | Tier 2 (Secondary) | Planned | Planned |
 
 ## Roadmap Summary
@@ -203,7 +254,8 @@ interoperability contract:
 | --- | --- | --- |
 | `v0.1.0-A` | Security guard, hardened `.gitignore`/`.gitattributes`, `verify_rom.py`, ADRs `0001`–`0002`, baseline governance | Completed (`94519a8`) |
 | `v0.1.0-B` | Public repo docs, `MIT` license, candidate audit, `ADR-0003`–`0004`, CI workflow, link/skill validators, Agent Skills | Completed (PR #1, `3a64b13`) |
-| `v0.1.0-C` | C++20/SDL3 native runtime, `ADR-0002` pixel-perfect demo (up to 4K), `Catch2` tests, 5 new skills, multi-agent interop | Completed locally (`feat/v0.1.0-c-native-runtime`) |
+| `v0.1.0-C` | C++20/SDL3 native runtime, `ADR-0002` pixel-perfect demo (up to 4K), `Catch2` tests, multi-agent interop, 3-OS CI | Completed (PR #2, `ffd4bd3`) |
+| `v0.1.0-D` | Classic rendering validation (1080p–8K, `8:7` PAR, refresh/VSync, P50/P95/P99, `Motion` scene, 11/11 skills) | Completed locally (`feat/v0.1.0-d-classic-rendering-validation`) |
 | `v0.2.0+` | Local ROM validation/asset loader, core execution layer, audio, input, saves, differential fidelity tests | Future |
 
 ## Proprietary Assets Policy & Licensing

@@ -42,6 +42,9 @@ python -m unittest discover -s tests -v
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_win64.ps1 -Config Debug -WarningsAsErrors -Test
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_win64.ps1 -Config Release -WarningsAsErrors -Test -Stage
 
+# Run reproducible 1080p-8K Classic fidelity checks & live frametime benchmarks (outputs in local/)
+python tools/run_render_validation.py
+
 # Optional manual read-only check of a user-supplied local ROM
 python tools/verify_rom.py
 python tools/verify_rom.py --json

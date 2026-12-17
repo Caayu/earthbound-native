@@ -34,7 +34,7 @@ exit criteria to be verified with recorded evidence and explicit user approval.
   - Acyclic `core`, `presentation`, `platform`, and `app` modules, `256x224` framebuffer, nearest-neighbor integer scaling (up to 4K `9x`), optional `8:7` PAR, fullscreen/borderless modes, diagnostic HUD, `Catch2` tests, and Windows/Linux/macOS CI.
   - Multi-agent interoperability for Gemini / Antigravity CLI, Claude Code, and OpenAI Codex (`.claude/skills/` deterministic adapter sync, `docs/HANDOFF.md`, safe configs).
 
-## `v0.1.0-D` — Classic Rendering Validation *(In progress)*
+## `v0.1.0-D` — Classic Rendering Validation *(Completed locally — 2026-12-17, awaiting push/merge)*
 
 - **Goal:** Rigorously validate Classic pixel-art presentation ([ADR-0002](decisions/ADR-0002-initial-graphics-direction.md)) across 1080p, 1440p, 4K, and 8K, optional PAR correction, multiple refresh rates, frametime percentiles (P50/P95/P99), and zero blur/shimmering/tearing/regression using exclusively procedural fixtures.
 - **Non-goals:** No lighting, no generative filters, no CRT/scanline/bloom post-processing, no speculative engine abstractions, no ROM assets.

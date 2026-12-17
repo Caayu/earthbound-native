@@ -8,7 +8,40 @@ created only when explicitly released.
 
 ## [Unreleased]
 
-### Added (`v0.1.0-C` — Native Runtime Foundation)
+### Added (`v0.1.0-D` — Classic Rendering Validation)
+
+- Frametime percentile telemetry in `src/core/clock.{hpp,cpp}`: allocation-free
+  512-frame rolling ring buffer in `FrameMetrics`, `compute_percentiles`
+  (nearest-rank `P50`, `P95`, `P99`, jitter, and `over_budget_count`), and
+  pre-reserved `FrameRecorder` with warmup exclusion.
+- `aspect_ratio_error()` in `src/presentation/viewport.{hpp,cpp}` and 8K
+  (`7680x4320`, `19x` = `4864x4256` `1:1` / `5559x4256` `8:7` PAR) coverage.
+- `SceneKind::Motion` procedural tear/shimmer/blur test scene (sweeping 4px
+  vertical tear bar at `2 px/tick`, scrolling 1px stripes and checkerboard,
+  tick counter, and parity indicator), enumerable 39-color `scene_palette()`,
+  and 6-line diagnostic HUD displaying `P50/P95/P99`, refresh rate, and VSync
+  interval.
+- `WindowHost` extensions: `--refresh-hz` fullscreen mode selection with
+  explicit desktop-mode restoration on exit, `--vsync-interval <-1|0|1|2>`
+  (`F3` interactive toggle), `display_refresh_hz()`, `max_texture_size()`,
+  `verify_nearest_scale_mode()`, `render_offscreen_bmp()` (`SDL_TEXTUREACCESS_TARGET`
+  up to `max_texture_size`), and CLI `--offscreen-size`, `--deterministic-ticks`,
+  `--warmup-frames`, `--benchmark-json`, and `--info-json`.
+- Reproducible validation tools (Python 3.10+ stdlib only):
+  `tools/check_render_fidelity.py`, `tools/run_render_validation.py`, and
+  synthetic tests `tests/test_render_fidelity.py`.
+- Final two workspace Agent Skills (`performance-engineering` and
+  `fidelity-testing`, synced to `.claude/skills/`, bringing all 11/11 planned
+  skills active).
+
+### Fixed (`v0.1.0-D`)
+
+- Added the `@` glyph to the original 5x7 bitmap font (`src/presentation/bitmap_font.cpp`)
+  so `OUT WxH@HZ` renders cleanly in the diagnostic HUD.
+- Replaced per-pixel Catch2 `REQUIRE` assertions inside the 3-scene palette
+  purity loop with a single boolean assertion in `tests/cpp/test_demo_scene.cpp`.
+
+### Added (`v0.1.0-C` — Merged to `main` via PR #2, `ffd4bd3`)
 
 - [ADR-0005](docs/decisions/ADR-0005-native-dependencies-and-vcpkg-baseline.md)
   and updated [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) pinning `vcpkg`
