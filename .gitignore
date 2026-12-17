@@ -243,6 +243,10 @@ node_modules/
 .vs/
 .vscode/
 .idea/
+.claude/settings.local.json
+CLAUDE.local.md
+AGENTS.override.md
+.gemini/settings.local.json
 [tT]humbs.db
 ehthumbs.db
 [dD]esktop.ini
