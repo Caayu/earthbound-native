@@ -1,11 +1,25 @@
-# v0.2.0 Native Execution Research · Windows evidence
+# v0.2.0 Native Execution Research · Windows and CI evidence
 
 2026-12-17 · `feat/v0.2.0-native-execution-research` · base `v0.1.0`
 (`bdc4439`). Scope `19b0888`, translator `847b638`, native tests `796f6e2`,
 demo and benchmark `a55672e`. Windows x64, Ryzen 7 5800X, MSVC 14.52.37025,
 Ninja, SDL3 3.4.16#1, Catch2 3.16.0. The [profile and limits](../../README.md#static-translation-and-limits)
 apply throughout. All commands below exited 0. Times are representative local
-runs. CI is configured for Windows, Linux and macOS. No remote run was triggered.
+runs.
+
+## CI closeout
+
+On 2026-12-17 the following commands exited 0. [Run 50184449009](https://github.com/Caayu/earthbound-native/actions/runs/50184449009)
+completed in 4m00s at `1840c8bf7c72c28e3e948e7dd6551d6cc9447f38`.
+All six jobs succeeded, including Python verification on Ubuntu 3.10/3.12
+and Windows 3.12, Debug and Release on Windows and Ubuntu, and combined
+verification and both native builds on macOS 15. Milestone closed.
+
+```powershell
+gh workflow run ci.yml --ref feat/v0.2.0-native-execution-research
+gh run list --commit 1840c8bf7c72c28e3e948e7dd6551d6cc9447f38
+gh run view 50184449009 --json status,conclusion,headSha,url
+```
 
 ## Translation and execution
 

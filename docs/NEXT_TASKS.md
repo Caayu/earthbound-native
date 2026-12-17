@@ -2,9 +2,9 @@
 
 ## v0.2.0 closeout
 
-- [ ] Verify all six GitHub Actions jobs for `1840c8b`. Run
+- [x] Verify all six GitHub Actions jobs for `1840c8b`. Run
   `gh run list --commit 1840c8bf7c72c28e3e948e7dd6551d6cc9447f38`
-  and expect a successful CI run. [Local evidence](testing/evidence-v0.2.0.md).
+  and expect a successful CI run. [Evidence](testing/evidence-v0.2.0.md).
 
 ## v0.3.0 — SNES Runtime Integration
 

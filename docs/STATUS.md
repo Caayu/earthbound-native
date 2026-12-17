@@ -6,7 +6,7 @@ See [ADR-0008](decisions/ADR-0008-snes-runtime.md).
 | Block | Scope | Verification / commit |
 | --- | --- | --- |
 | 0 | Baseline and core selection | v0.2.0 Windows rerun, 32 Python, 24/24 Debug and Release. [License audit](audit/2026-12-17-snes-cores.md). `8c59fc7` |
-| 1 | Interpreter, cartridge, PPU, SPC port upload, joypad and regional timing | 28/28 Windows Debug including four SNES cases. |
+| 1 | Interpreter, cartridge, PPU, SPC port upload, joypad and regional timing | 28/28 Windows Debug including four SNES cases. `018e7c8` |
 
 ## Resume
 
@@ -15,6 +15,7 @@ Run `git status -sb` and `python tools/install_hooks.py --check`, then follow
 
 ## Previous milestones
 
-[v0.2.0](testing/evidence-v0.2.0.md) is locally verified at `1840c8b`.
-Remote CI is pending. [v0.1.0](testing/evidence-v0.1.0-D.md) is at `bdc4439`.
+[v0.2.0](testing/evidence-v0.2.0.md) closed at `1840c8b` after
+[CI passed 6/6](https://github.com/Caayu/earthbound-native/actions/runs/50184449009).
+[v0.1.0](testing/evidence-v0.1.0-D.md) is at `bdc4439`.
 [BUG-015](BUG_REGISTRY.md#bug-015) remains open for 4K exclusive 75 Hz.
