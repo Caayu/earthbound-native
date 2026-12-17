@@ -1,0 +1,33 @@
+#!/bin/sh
+# EarthBound Native — Versioned pre-commit hook (fail-closed)
+# Activated via: python tools/install_hooks.py
+# Or manually:   git config --local core.hooksPath .githooks
+
+set -eu
+
+REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+if [ -z "$REPO_ROOT" ]; then
+    echo "[pre-commit] ERROR: Unable to determine Git repository root." >&2
+    exit 1
+fi
+
+GUARD_SCRIPT="$REPO_ROOT/tools/check_staged.py"
+if [ ! -f "$GUARD_SCRIPT" ]; then
+    echo "[pre-commit] ERROR: Missing guard script: $GUARD_SCRIPT" >&2
+    exit 1
+fi
+
+has_python3() {
+    "$@" -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)" >/dev/null 2>&1
+}
+
+if command -v python3 >/dev/null 2>&1 && has_python3 python3; then
+    exec python3 "$GUARD_SCRIPT" --staged --repo-root "$REPO_ROOT"
+elif command -v python >/dev/null 2>&1 && has_python3 python; then
+    exec python "$GUARD_SCRIPT" --staged --repo-root "$REPO_ROOT"
+elif command -v py >/dev/null 2>&1 && has_python3 py -3; then
+    exec py -3 "$GUARD_SCRIPT" --staged --repo-root "$REPO_ROOT"
+fi
+
+echo "[pre-commit] ERROR: Python 3.10+ is required to run security checks. Commit blocked." >&2
+exit 1

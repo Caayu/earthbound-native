@@ -1,0 +1,11 @@
+# Enforce consistent LF line endings so Git hooks and scripts work cleanly
+# across Windows (Git Bash / core.autocrlf=true), macOS, and Linux.
+* text=auto eol=lf
+
+.githooks/* text eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
