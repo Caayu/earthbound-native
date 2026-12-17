@@ -4,38 +4,30 @@
 
 - **`v0.1.0-A`** — Completed on `main` at `94519a8`
   ([evidence-v0.1.0-A.md](testing/evidence-v0.1.0-A.md)).
-- **`v0.1.0-B`** — Completed on `feat/v0.1.0-b-project-foundation` (awaiting
-  user approval to push and merge into `main`; see
-  [evidence-v0.1.0-B.md](testing/evidence-v0.1.0-B.md)).
+- **`v0.1.0-B`** — Merged into `main` via PR #1 at `3a64b13` after all 8 remote
+  GitHub Actions checks passed
+  ([evidence-v0.1.0-B.md](testing/evidence-v0.1.0-B.md)).
+- **`v0.1.0-C`** — Completed locally on `feat/v0.1.0-c-native-runtime`
+  (awaiting user approval to push and open PR; see
+  [evidence-v0.1.0-C.md](testing/evidence-v0.1.0-C.md)).
 
-### `v0.1.0-B` Checklist (All Complete)
+### `v0.1.0-C` Checklist (All Complete)
 
-- [x] **Block 1 — Branch & Agent Skills infrastructure** (`e6f350d`)
-- [x] **Block 2 — Candidate licensing & provenance audit** (`2942213`)
-- [x] **Block 3 — Repository license & ADRs (`ADR-0003`, `ADR-0004`)** (`d535ed6`)
-- [x] **Block 4 — Verification tooling & GitHub Actions CI** (`d770245`)
-- [x] **Block 5 — `README.md` & public repository files** (`ff99ace`)
-- [x] **Block 6 — Full local verification & Agent Skills discovery check** (verified against `ff99ace`: `unittest` 24/24, `check_staged --tracked` 43/43, `check_docs_links` 109/109, `check_skills` 4/4, live `agy` `1.6.0` discovery)
-- [x] **Block 7 — Evidence log & milestone closeout** (`HEAD`: `evidence-v0.1.0-B.md`, `STATUS.md`, `NEXT_TASKS.md`, `ROADMAP.md`, `BUG_REGISTRY.md`, `README.md` roadmap status)
+- [x] **Block 0 — Close `v0.1.0-B` & branch `v0.1.0-C`** (PR #1 merged at `3a64b13`; `feat/v0.1.0-c-native-runtime` created)
+- [x] **Block 1 — `ADR-0005` & `THIRD_PARTY_NOTICES.md`** (`25988c6`)
+- [x] **Block 2 — `vcpkg`/CMake/Ninja skeleton & 5 `v0.1.0-C` Agent Skills** (`79fdba4`, `c42b1a8`)
+- [x] **Block 3 — `src/core` & `src/presentation`** (`f8cae5e`)
+- [x] **Block 4 — `src/platform`, `src/app` & `CMakeLists.txt`** (`39d88a2`)
+- [x] **Block 5 — `Catch2 v3` tests, `tools/build_win64.ps1`, Debug/Release builds, live window validation & `dist/win64-release/`** (`3474357`, `7ffb4df`)
+- [x] **Block 6 — Multi-agent interoperability (Gemini, Claude Code & Codex)** (`ebf36ae`)
+- [x] **Block 7 — CI native matrix, `README.md`, `CHANGELOG.md`, evidence & closeout** (`8a63f47` + `HEAD`)
 
-## Pending Approval Before `v0.1.0-C`
+## Pending Approval Before `v0.1.0-D`
 
-- [ ] **Push `feat/v0.1.0-b-project-foundation`, confirm remote GitHub Actions CI (`ubuntu-latest` 3.10/3.12, `windows-latest` 3.12, `macos-latest` 3.12), and merge into `main`**
-  - Acceptance: User explicitly authorizes push/PR/merge; all 4 matrix jobs in `.github/workflows/ci.yml` pass; `README.md` CI badge and GitHub `MIT` license metadata render on `main`; `README.md` platform table updated to mark Linux x64 and macOS arm64 Python tooling confirmed once observed.
+- [ ] **Push `feat/v0.1.0-c-native-runtime`, open PR, confirm GitHub Actions CI (`verify` + `native` on Windows/Linux/macOS), and merge into `main`**
+  - Acceptance: Explicit user authorization; all CI matrix jobs pass (fix any Linux/macOS native warning or missing system header if observed); update `README.md` platform table once Linux x64 and macOS arm64 native builds succeed remotely.
 
-## Next Milestone: `v0.1.0-C` — **BLOCKED (Awaiting User Approval)**
+## Next Milestone: `v0.1.0-D` — **BLOCKED (Awaiting User Approval)**
 
-Minimal Native Host & Presentation Prototype (strictly implementing
-[ADR-0002](decisions/ADR-0002-initial-graphics-direction.md) and
-[ADR-0003](decisions/ADR-0003-technical-foundation-and-cpp-architecture.md)).
-Do **not** execute any item below until `v0.1.0-B` is merged/accepted and the
-user explicitly authorizes `v0.1.0-C`.
-
-1. **`ADR-0005` — Lock pinned `SDL3` & `Catch2 v3` versions and `vcpkg` baseline**
-   - Acceptance: Exact pinned release tags/commit SHAs, SPDX licenses (`zlib`, `BSL-1.0`), and notices recorded in `THIRD_PARTY_NOTICES.md` and `ADR-0005` before adding `vcpkg.json` or build targets.
-2. **CMake 3.22+ / Ninja build skeleton & `src/core` + `src/presentation` math**
-   - Acceptance: `CMakeLists.txt` + `CMakePresets.json` (rejecting in-source builds, enforcing C++20 and strict warning flags), pure headless `src/presentation` integer-scaling / PAR-DAR / 4K (`3840x2160`) viewport and integer-nanosecond frame-pacing calculations, and `Catch2` + `CTest` unit tests passing with zero OS/GPU headers.
-3. **Minimal `src/platform` native window & procedural synthetic test pattern**
-   - Acceptance: Window presents an in-memory procedurally generated original test pattern (checkerboard/grid/border-alignment — zero proprietary assets or committed binaries) using nearest-neighbor sampling, exact integer scaling, and optional aspect-ratio toggle.
-4. **Update CI & add `v0.1.0-C` Agent Skills**
-   - Acceptance: CI builds and runs `CTest` (plus ASan/UBSan on Linux/macOS Debug) alongside existing Python guards; add the five `v0.1.0-C` skills (`cpp-engineering`, `native-build`, `pixel-rendering`, `platform-portability`, `release-engineering`) only once backed by real build/code files, passing `tools/check_skills.py`.
+Do **not** start `v0.1.0-D` until `v0.1.0-C` is reviewed/merged and the user
+explicitly approves the next milestone scope.

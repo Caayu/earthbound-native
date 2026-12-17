@@ -12,6 +12,8 @@ Never silently rewrite an `Accepted` ADR; add a new ADR that supersedes it.
 | [ADR-0002](ADR-0002-initial-graphics-direction.md) | Initial Graphics Direction | Accepted | 2026-12-17 |
 | [ADR-0003](ADR-0003-technical-foundation-and-cpp-architecture.md) | Technical Foundation & C++ Architecture | Accepted | 2026-12-17 |
 | [ADR-0004](ADR-0004-repository-license.md) | Repository License (`MIT`) | Accepted | 2026-12-17 |
+| [ADR-0005](ADR-0005-native-dependencies-and-vcpkg-baseline.md) | Native Dependencies, Graphics Backend & vcpkg Baseline | Accepted | 2026-12-17 |
+| [ADR-0006](ADR-0006-multi-agent-interoperability.md) | Multi-Agent Interoperability (Gemini, Claude Code & Codex) | Accepted | 2026-12-17 |
 
 ## Template
 

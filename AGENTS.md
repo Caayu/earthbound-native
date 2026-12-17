@@ -26,7 +26,8 @@ At the start of every session, read **only** what is required to orient:
 1. This file (`AGENTS.md`).
 2. [docs/STATUS.md](docs/STATUS.md) — latest checkpoint, commit, and resume point.
 3. [docs/NEXT_TASKS.md](docs/NEXT_TASKS.md) — approved next task and acceptance criteria.
-4. Only the specific ADR, bug entry, or source file touched by the active task.
+4. [docs/HANDOFF.md](docs/HANDOFF.md) — cross-agent resume summary (when continuing from another agent or interrupted session).
+5. Only the specific ADR, bug entry, or source file touched by the active task.
 
 Run `git status -sb` and `python tools/install_hooks.py --check` before editing.
 
@@ -37,8 +38,9 @@ Run `git status -sb` and `python tools/install_hooks.py --check` before editing.
   without explicit user approval (see [docs/ROADMAP.md](docs/ROADMAP.md)).
 - Persist progress after **every** completed block by updating
   [docs/STATUS.md](docs/STATUS.md) (and [docs/NEXT_TASKS.md](docs/NEXT_TASKS.md) /
-  [docs/BUG_REGISTRY.md](docs/BUG_REGISTRY.md) when changed) so an interrupted
-  session can resume immediately without re-reading prior transcripts.
+  [docs/BUG_REGISTRY.md](docs/BUG_REGISTRY.md) when changed), and refresh
+  [docs/HANDOFF.md](docs/HANDOFF.md) before ending a session or closing a
+  milestone so any agent can resume without re-reading prior transcripts.
 - Never write temporary files into tracked paths; use system temp directories.
 
 ## 4. Context & Token Budget
@@ -57,8 +59,8 @@ Run `git status -sb` and `python tools/install_hooks.py --check` before editing.
   [docs/decisions/](docs/decisions/README.md) before or alongside implementing them.
 - Supersede rather than silently rewrite accepted ADRs.
 - Initial graphics direction is governed by
-  [ADR-0002](docs/decisions/ADR-0002-initial-graphics-direction.md). Do not
-  implement a renderer until its milestone is explicitly approved.
+  [ADR-0002](docs/decisions/ADR-0002-initial-graphics-direction.md); keep
+  renderer changes strictly inside the active approved milestone.
 
 ## 6. Acceptance Criteria, Testing & Evidence
 

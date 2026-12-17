@@ -31,11 +31,16 @@ python tools/check_staged.py --staged --json
 # Validate internal Markdown links and heading anchors across tracked docs
 python tools/check_docs_links.py --repo-root .
 
-# Validate workspace Agent Skills under .agents/skills/ and GEMINI.md sync
+# Verify multi-agent skill adapters and metadata/entrypoint/config consistency
+python tools/sync_agent_skills.py --repo-root . --check
 python tools/check_skills.py --repo-root .
 
-# Run full automated test suite (synthetic fixtures only)
+# Run full automated Python test suite (synthetic fixtures only)
 python -m unittest discover -s tests -v
+
+# Configure, build, and test native C++20 targets (Windows x64)
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_win64.ps1 -Config Debug -WarningsAsErrors -Test
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_win64.ps1 -Config Release -WarningsAsErrors -Test -Stage
 
 # Optional manual read-only check of a user-supplied local ROM
 python tools/verify_rom.py

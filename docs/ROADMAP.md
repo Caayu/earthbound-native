@@ -14,7 +14,7 @@ exit criteria to be verified with recorded evidence and explicit user approval.
   - Initial graphics direction recorded in [ADR-0002](decisions/ADR-0002-initial-graphics-direction.md).
 - **Non-goals:** No renderer, no emulator/recompiler integration, no ROM extraction, no third-party code incorporation, no `git push`.
 
-## `v0.1.0-B` — Professional Repository, Technical Foundation & Agent Skills *(Completed — 2026-12-17, awaiting push/merge)*
+## `v0.1.0-B` — Professional Repository, Technical Foundation & Agent Skills *(Completed — 2026-12-17, PR #1 `3a64b13`)*
 
 - **Goal:** Establish public GitHub presentation, approved repository license, candidate licensing/provenance audit, CI verification, core technical architecture (`ADR-0003`), and on-demand Agent Skills infrastructure.
 - **Deliverables:**
@@ -26,7 +26,7 @@ exit criteria to be verified with recorded evidence and explicit user approval.
   - Workspace Agent Skills infrastructure under `.agents/skills/` implementing the 4 skills needed for `v0.1.0-B` and scheduling the remaining 7 below.
 - **Non-goals:** No C++ build skeleton or renderer yet, no ROM extraction, no third-party code incorporation, no unapproved `git push` or merge.
 
-## `v0.1.0-C` — Minimal Native Host & Presentation Prototype *(Planned)*
+## `v0.1.0-C` — Native Runtime Foundation *(Completed locally — 2026-12-17, awaiting push/merge)*
 
 - **Goal:** Stand up the minimal native window/host shell and classic pixel-art presentation pipeline strictly implementing [ADR-0002](decisions/ADR-0002-initial-graphics-direction.md).
 - **Deliverables:**
@@ -54,10 +54,10 @@ workflows.
 | `dependency-compliance` | Implemented | `v0.1.0-B` | Candidate and dependency licensing, provenance, transitive obligations, `THIRD_PARTY_NOTICES.md`, and licensing ADRs. |
 | `quality-gates` | Implemented | `v0.1.0-B` | Hook verification, security/integrity guards, link/skill validators, automated tests, and milestone evidence logging. |
 | `github-maintenance` | Implemented | `v0.1.0-B` | `README.md`, public governance files, changelog hygiene, issue/PR templates, truthful badges, and GitHub Actions workflows. |
-| `cpp-engineering` | Planned | `v0.1.0-C` | C++20 coding conventions, strict warning flags, fixed-width types, module boundaries, and sanitizer hygiene once native C++ sources exist. |
-| `native-build` | Planned | `v0.1.0-C` | CMake 3.22+/Ninja configuration, `CMakePresets.json`, pinned `find_package`/vcpkg dependency resolution, and CTest execution once the build skeleton lands. |
-| `pixel-rendering` | Planned | `v0.1.0-C` | Classic pixel-art presentation per [ADR-0002](decisions/ADR-0002-initial-graphics-direction.md) (integer scaling, nearest-neighbor sampling, optional PAR/DAR correction, 4K output) tested strictly with synthetic/original patterns. |
-| `platform-portability` | Planned | `v0.1.0-C` | Native OS/window/HiDPI/UTF-8 path/endianness portability across Windows, Linux, and macOS once `platform/` host code begins. (Repo-level LF and `.gitignore` rules are handled by `quality-gates`.) |
-| `release-engineering` | Planned | `v0.1.0-C` | Tagging, release notes cut from `CHANGELOG.md`, artifact packaging, SHA-256 checksums, and third-party notice bundling for the first tagged pre-release. |
+| `cpp-engineering` | Implemented | `v0.1.0-C` | C++20 coding conventions, strict warning flags, fixed-width types, RAII ownership, module boundaries, and sanitizer hygiene. |
+| `native-build` | Implemented | `v0.1.0-C` | CMake 3.22+/Ninja configuration, `CMakePresets.json`, pinned `find_package`/vcpkg manifest resolution, and CTest execution. |
+| `pixel-rendering` | Implemented | `v0.1.0-C` | Classic pixel-art presentation per [ADR-0002](decisions/ADR-0002-initial-graphics-direction.md) (integer scaling, nearest-neighbor sampling, optional PAR/DAR correction, 4K output) tested strictly with synthetic/original patterns. |
+| `platform-portability` | Implemented | `v0.1.0-C` | Native OS/window/HiDPI/fullscreen/UTF-8 path/monotonic timing portability across Windows, Linux, and macOS. (Repo-level LF and `.gitignore` rules are handled by `quality-gates`.) |
+| `release-engineering` | Implemented | `v0.1.0-C` | Reproducible git-ignored staging, third-party notice bundling, SHA-256 checksums, release notes cut from `CHANGELOG.md`, and authorized tagging. |
 | `performance-engineering` | Planned | `v0.2.0+` | Frame-pacing telemetry, reproducible profiling, memory/allocation budgets, and regression benchmarks once a live native executable and workload exist. |
 | `fidelity-testing` | Planned | `v0.2.0+` | User-supplied local ROM validation and differential/golden-trace verification against reference behavior once the asset loader and core execution layer exist. |

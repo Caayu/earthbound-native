@@ -22,6 +22,12 @@ indent_size = 4
 [*.{yml,yaml,json}]
 indent_size = 2
 
+[*.{c,h,cpp,hpp,cmake,ps1}]
+indent_size = 4
+
+[CMakeLists.txt]
+indent_size = 4
+
 [*.md]
 # Preserve double trailing spaces used for explicit Markdown line breaks.
 trim_trailing_whitespace = false

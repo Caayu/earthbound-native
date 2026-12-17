@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - "feat/**"
   pull_request:
   workflow_dispatch:
 
@@ -19,6 +18,7 @@ jobs:
   verify:
     name: Verify (${{ matrix.os }}, Python ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -28,8 +28,6 @@ jobs:
           - os: ubuntu-latest
             python-version: "3.12"
           - os: windows-latest
-            python-version: "3.12"
-          - os: macos-latest
             python-version: "3.12"
 
     steps:
@@ -54,8 +52,161 @@ jobs:
       - name: Verify internal Markdown links and anchors
         run: python tools/check_docs_links.py --repo-root .
 
-      - name: Verify Agent Skills layout and metadata
-        run: python tools/check_skills.py --repo-root .
+      - name: Verify multi-agent skill adapters and metadata
+        run: |
+          python tools/sync_agent_skills.py --repo-root . --check
+          python tools/check_skills.py --repo-root .
 
-      - name: Run automated unit tests (synthetic fixtures only)
+      - name: Run automated Python unit tests (synthetic fixtures only)
         run: python -m unittest discover -s tests -v
+
+  native:
+    name: Native C++20 (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            debug-preset: win64-debug
+            release-preset: win64-release
+            cache-dir: C:\vcpkg-cache
+          - os: ubuntu-latest
+            debug-preset: linux-debug
+            release-preset: linux-release
+            cache-dir: /tmp/vcpkg-cache
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build pkg-config libx11-dev libxext-dev \
+            libwayland-dev libxkbcommon-dev libegl1-mesa-dev
+
+      - name: Configure MSVC x64 developer environment
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: amd64
+
+      - name: Resolve vcpkg root and verify Ninja
+        shell: bash
+        run: |
+          if [ -z "${VCPKG_ROOT:-}" ] && [ -n "${VCPKG_INSTALLATION_ROOT:-}" ]; then
+            VCPKG_ROOT="$VCPKG_INSTALLATION_ROOT"
+          fi
+          if [ -z "${VCPKG_ROOT:-}" ]; then
+            for cand in "C:/vcpkg" "/usr/local/share/vcpkg"; do
+              if [ -f "$cand/scripts/buildsystems/vcpkg.cmake" ]; then
+                VCPKG_ROOT="$cand"
+                break
+              fi
+            done
+          fi
+          if [ -z "${VCPKG_ROOT:-}" ] || [ ! -f "$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" ]; then
+            echo "ERROR: vcpkg.cmake not found (VCPKG_ROOT='${VCPKG_ROOT:-}')" >&2
+            exit 1
+          fi
+          echo "VCPKG_ROOT=$VCPKG_ROOT" >> "$GITHUB_ENV"
+          echo "Resolved VCPKG_ROOT=$VCPKG_ROOT"
+          "$VCPKG_ROOT/vcpkg" --version || true
+          which ninja
+          ninja --version
+
+      - name: Cache vcpkg binary archives
+        uses: actions/cache@v4
+        with:
+          path: ${{ matrix.cache-dir }}
+          key: vcpkg-${{ runner.os }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
+
+      - name: Configure, build, and test (Debug)
+        shell: bash
+        env:
+          VCPKG_DEFAULT_BINARY_CACHE: ${{ matrix.cache-dir }}
+          SDL_VIDEODRIVER: dummy
+        run: |
+          mkdir -p "$VCPKG_DEFAULT_BINARY_CACHE"
+          cmake --preset ${{ matrix.debug-preset }} -DEBN_WARNINGS_AS_ERRORS=ON
+          cmake --build --preset ${{ matrix.debug-preset }}
+          ctest --preset ${{ matrix.debug-preset }} --output-on-failure
+
+      - name: Configure, build, and test (Release)
+        shell: bash
+        env:
+          VCPKG_DEFAULT_BINARY_CACHE: ${{ matrix.cache-dir }}
+          SDL_VIDEODRIVER: dummy
+        run: |
+          cmake --preset ${{ matrix.release-preset }} -DEBN_WARNINGS_AS_ERRORS=ON
+          cmake --build --preset ${{ matrix.release-preset }}
+          ctest --preset ${{ matrix.release-preset }} --output-on-failure
+
+  macos:
+    name: Verify & Native C++20 (macos-15)
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run repository guards and Python tests
+        run: |
+          python tools/install_hooks.py
+          python tools/install_hooks.py --check
+          python tools/check_staged.py --tracked --repo-root .
+          python tools/check_staged.py --staged --repo-root .
+          python tools/check_docs_links.py --repo-root .
+          python tools/sync_agent_skills.py --repo-root . --check
+          python tools/check_skills.py --repo-root .
+          python -m unittest discover -s tests -v
+
+      - name: Install macOS build dependencies
+        run: brew install ninja pkg-config
+
+      - name: Resolve vcpkg root and verify Ninja
+        shell: bash
+        run: |
+          if [ -z "${VCPKG_ROOT:-}" ] && [ -n "${VCPKG_INSTALLATION_ROOT:-}" ]; then
+            VCPKG_ROOT="$VCPKG_INSTALLATION_ROOT"
+          fi
+          if [ -z "${VCPKG_ROOT:-}" ] && [ -f "/usr/local/share/vcpkg/scripts/buildsystems/vcpkg.cmake" ]; then
+            VCPKG_ROOT="/usr/local/share/vcpkg"
+          fi
+          if [ -z "${VCPKG_ROOT:-}" ] || [ ! -f "$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" ]; then
+            echo "ERROR: vcpkg.cmake not found (VCPKG_ROOT='${VCPKG_ROOT:-}')" >&2
+            exit 1
+          fi
+          echo "VCPKG_ROOT=$VCPKG_ROOT" >> "$GITHUB_ENV"
+          "$VCPKG_ROOT/vcpkg" --version || true
+          which ninja
+          ninja --version
+
+      - name: Cache vcpkg binary archives
+        uses: actions/cache@v4
+        with:
+          path: /tmp/vcpkg-cache
+          key: vcpkg-macOS-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
+
+      - name: Configure, build, and test (Debug & Release)
+        shell: bash
+        env:
+          VCPKG_DEFAULT_BINARY_CACHE: /tmp/vcpkg-cache
+          SDL_VIDEODRIVER: dummy
+        run: |
+          mkdir -p "$VCPKG_DEFAULT_BINARY_CACHE"
+          cmake --preset macos-debug -DEBN_WARNINGS_AS_ERRORS=ON
+          cmake --build --preset macos-debug
+          ctest --preset macos-debug --output-on-failure
+          cmake --preset macos-release -DEBN_WARNINGS_AS_ERRORS=ON
+          cmake --build --preset macos-release
+          ctest --preset macos-release --output-on-failure

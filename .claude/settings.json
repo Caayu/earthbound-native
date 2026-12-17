@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(**/.env*)",
+      "Read(**/*.sfc)",
+      "Read(**/*.smc)",
+      "Edit(**/*.sfc)",
+      "Edit(**/*.smc)",
+      "Write(**/*.sfc)",
+      "Write(**/*.smc)",
+      "Bash(git push)",
+      "Bash(git push *)",
+      "Bash(git commit *--no-verify*)",
+      "Bash(git add *-f*)",
+      "Bash(git add *--force*)"
+    ]
+  }
+}

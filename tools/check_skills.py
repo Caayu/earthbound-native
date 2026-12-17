@@ -18,24 +18,56 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
+
+try:
+    import tomllib  # Python 3.11+
+except ModuleNotFoundError:  # pragma: no cover - Python 3.10 fallback
+    tomllib = None  # type: ignore[assignment]
+
+_TOOLS_DIR = str(Path(__file__).resolve().parent)
+if _TOOLS_DIR not in sys.path:
+    sys.path.insert(0, _TOOLS_DIR)
+
+import sync_agent_skills  # noqa: E402
 
 EXIT_OK = 0
 EXIT_INVALID = 1
 EXIT_ERROR = 2
 
 DEFAULT_MAX_LINES = 200
+MAX_AGENTS_MD_BYTES = 32_768
 MIN_DESCRIPTION_CHARS = 20
 MAX_DESCRIPTION_CHARS = 500
 SKILLS_REL_DIR = Path(".agents") / "skills"
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+ABS_PATH_RE = re.compile(r"(?:(?<![A-Za-z0-9_])[A-Za-z]:[/\\]|/(?:Users|home)/)")
 REQUIRED_SECTIONS: tuple[str, ...] = (
     "## Activation",
     "## Procedure",
     "## Constraints",
     "## Acceptance Criteria",
+)
+DUPLICATED_GOVERNANCE_HEADINGS: tuple[str, ...] = (
+    "## 1. Non-Negotiable Safety",
+    "## 3. Checkpointing",
+    "## 6. Acceptance Criteria",
+    "## 7. Git & Commit Conventions",
+)
+REQUIRED_HANDOFF_SECTIONS: tuple[str, ...] = (
+    "## Current Branch & Commit",
+    "## Stage Objective",
+    "## Completed Work",
+    "## Work in Progress",
+    "## Modified Files",
+    "## Architectural Decisions",
+    "## Tests & Checks Executed",
+    "## Known Errors",
+    "## Blockers",
+    "## Recommended Next Action",
 )
 
 
@@ -91,11 +123,136 @@ def _issue(path: str, rule: str, detail: str) -> dict[str, str]:
     return {"path": path, "rule": rule, "detail": detail}
 
 
+def _read_utf8_lf(root: Path, rel: str, issues: list[dict[str, str]]) -> str | None:
+    path = root / rel
+    if os.path.islink(path):
+        issues.append(_issue(rel, "symlink_forbidden", "file must not be a symlink"))
+        return None
+    if not path.is_file():
+        issues.append(_issue(rel, "missing_agent_file", f"required file {rel!r} not found"))
+        return None
+    raw = path.read_bytes()
+    if b"\r" in raw:
+        issues.append(_issue(rel, "crlf_line_endings", f"{rel} must use LF line endings"))
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        issues.append(_issue(rel, "invalid_utf8", f"{rel} is not valid UTF-8: {exc}"))
+        return None
+
+
+def _check_multi_agent_interop(root: Path, max_lines: int, issues: list[dict[str, str]]) -> None:
+    agents_text = _read_utf8_lf(root, "AGENTS.md", issues)
+    if agents_text is not None:
+        size = len(agents_text.encode("utf-8"))
+        if size > MAX_AGENTS_MD_BYTES:
+            issues.append(
+                _issue(
+                    "AGENTS.md",
+                    "agents_md_too_large",
+                    f"AGENTS.md is {size} bytes (exceeds {MAX_AGENTS_MD_BYTES}-byte default Codex cap)",
+                )
+            )
+
+    for rel, require_import in (("CLAUDE.md", True), ("GEMINI.md", False)):
+        text = _read_utf8_lf(root, rel, issues)
+        if text is None:
+            continue
+        lines = text.splitlines()
+        if len(lines) > max_lines:
+            issues.append(_issue(rel, "entrypoint_too_long", f"{len(lines)} lines exceeds {max_lines}"))
+        if require_import and "@AGENTS.md" not in text:
+            issues.append(_issue(rel, "missing_agents_import", "CLAUDE.md must import @AGENTS.md"))
+        if "AGENTS.md" not in text:
+            issues.append(_issue(rel, "missing_agents_ref", f"{rel} must reference AGENTS.md"))
+        if "docs/HANDOFF.md" not in text:
+            issues.append(_issue(rel, "missing_handoff_ref", f"{rel} must reference docs/HANDOFF.md"))
+        for heading in DUPLICATED_GOVERNANCE_HEADINGS:
+            if heading in text:
+                issues.append(
+                    _issue(
+                        rel,
+                        "duplicated_governance_rule",
+                        f"{rel} duplicates AGENTS.md heading {heading!r}; link AGENTS.md instead",
+                    )
+                )
+
+    handoff_text = _read_utf8_lf(root, "docs/HANDOFF.md", issues)
+    if handoff_text is not None:
+        headings = {line.strip() for line in handoff_text.splitlines() if line.startswith("## ")}
+        for section in REQUIRED_HANDOFF_SECTIONS:
+            if section not in headings:
+                issues.append(
+                    _issue("docs/HANDOFF.md", "missing_handoff_section", f"missing required section {section!r}")
+                )
+
+    sync_report = sync_agent_skills.sync_or_check(root, check_only=True)
+    for item in sync_report["issues"]:  # type: ignore[union-attr]
+        issues.append(dict(item))
+
+    claude_cfg = _read_utf8_lf(root, ".claude/settings.json", issues)
+    if claude_cfg is not None:
+        if ABS_PATH_RE.search(claude_cfg):
+            issues.append(_issue(".claude/settings.json", "absolute_path_forbidden", "must not contain machine-local paths"))
+        try:
+            data = json.loads(claude_cfg)
+        except json.JSONDecodeError as exc:
+            issues.append(_issue(".claude/settings.json", "invalid_json", str(exc)))
+        else:
+            if not isinstance(data, dict):
+                issues.append(_issue(".claude/settings.json", "invalid_json", "root must be a JSON object"))
+            else:
+                for forbidden in ("model", "apiKey", "apiKeyHelper", "env"):
+                    if forbidden in data:
+                        issues.append(
+                            _issue(".claude/settings.json", "forbidden_config_key", f"key {forbidden!r} is forbidden in tracked config")
+                        )
+                perms = data.get("permissions", {})
+                if isinstance(perms, dict):
+                    allow = perms.get("allow", [])
+                    if isinstance(allow, list):
+                        for entry in allow:
+                            s = str(entry)
+                            if s.strip() in ("*", "Bash(*)") or "--dangerously-skip-permissions" in s:
+                                issues.append(
+                                    _issue(".claude/settings.json", "excessive_permission", f"overly broad allow rule {s!r}")
+                                )
+
+    codex_cfg = _read_utf8_lf(root, ".codex/config.toml", issues)
+    if codex_cfg is not None:
+        if ABS_PATH_RE.search(codex_cfg):
+            issues.append(_issue(".codex/config.toml", "absolute_path_forbidden", "must not contain machine-local paths"))
+        parsed_keys: dict[str, object] = {}
+        if tomllib is not None:
+            try:
+                parsed = tomllib.loads(codex_cfg)
+                if isinstance(parsed, dict):
+                    parsed_keys = parsed
+            except Exception as exc:
+                issues.append(_issue(".codex/config.toml", "invalid_toml", str(exc)))
+        else:
+            for line in codex_cfg.splitlines():
+                stripped = line.split("#", 1)[0].strip()
+                m = re.match(r"^([A-Za-z0-9_-]+)\s*=\s*(.+)$", stripped)
+                if m:
+                    parsed_keys[m.group(1)] = m.group(2).strip().strip('"').strip("'")
+        for forbidden in ("model", "model_reasoning_effort", "api_key", "experimental_api_key", "model_provider"):
+            if forbidden in parsed_keys:
+                issues.append(
+                    _issue(".codex/config.toml", "forbidden_config_key", f"key {forbidden!r} is forbidden in tracked config")
+                )
+        if parsed_keys.get("sandbox_mode") == "danger-full-access":
+            issues.append(_issue(".codex/config.toml", "excessive_permission", "danger-full-access is forbidden"))
+        if parsed_keys.get("approval_policy") == "never":
+            issues.append(_issue(".codex/config.toml", "excessive_permission", "approval_policy='never' is forbidden"))
+
+
 def check_skills(
     repo_root: Path,
     *,
     max_lines: int = DEFAULT_MAX_LINES,
     check_gemini_index: bool = True,
+    check_interop: bool = True,
 ) -> dict[str, object]:
     root = repo_root.resolve()
     skills_dir = root / SKILLS_REL_DIR
@@ -267,6 +424,9 @@ def check_skills(
                         )
                     )
 
+    if check_interop:
+        _check_multi_agent_interop(root, max_lines, issues)
+
     return {
         "schema_version": 1,
         "ok": len(issues) == 0,
@@ -298,6 +458,11 @@ def main(argv: list[str] | None = None) -> int:
         help="Skip verifying that GEMINI.md indexes every discovered skill.",
     )
     parser.add_argument(
+        "--no-interop-check",
+        action="store_true",
+        help="Skip verifying multi-agent entrypoints, handoff, adapter sync, and configs.",
+    )
+    parser.add_argument(
         "--json",
         action="store_true",
         help="Emit machine-readable JSON output.",
@@ -312,6 +477,7 @@ def main(argv: list[str] | None = None) -> int:
             args.repo_root,
             max_lines=args.max_lines,
             check_gemini_index=not args.no_gemini_check,
+            check_interop=not args.no_interop_check,
         )
     except (OSError, RuntimeError, ValueError) as exc:
         err_report = {

@@ -22,9 +22,10 @@ rules here; execute the continuity workflow below strictly on top of it.
 
 ## Procedure
 
-1. **Orient minimally:** Read `AGENTS.md`, `GEMINI.md`,
-   [docs/STATUS.md](../../../docs/STATUS.md), and
-   [docs/NEXT_TASKS.md](../../../docs/NEXT_TASKS.md). Load only the ADRs, audits,
+1. **Orient minimally:** Read `AGENTS.md`, `GEMINI.md` (or `CLAUDE.md` when
+   running Claude Code), [docs/STATUS.md](../../../docs/STATUS.md),
+   [docs/NEXT_TASKS.md](../../../docs/NEXT_TASKS.md), and
+   [docs/HANDOFF.md](../../../docs/HANDOFF.md). Load only the ADRs, audits,
    or bug entries tied to the active block.
 2. **Verify workspace state:** Run `git status -sb`, `git log -n 5 --oneline`,
    and `python tools/install_hooks.py --check`. Confirm the active branch and
@@ -38,6 +39,9 @@ rules here; execute the continuity workflow below strictly on top of it.
    - Update `docs/NEXT_TASKS.md` checkboxes and objective acceptance criteria
      when tasks finish or scope changes.
    - Update `docs/BUG_REGISTRY.md` only with verified defects and fix commits.
+   - Update [docs/HANDOFF.md](../../../docs/HANDOFF.md) before pausing, handing
+     off across agents, or closing a milestone (never reference private agent
+     transcripts).
 5. **Commit cleanly:** Inspect `git status -sb` and `git diff --cached`. Stage
    explicit paths only, write an English Conventional Commit message with zero
    AI co-authorship trailers, and confirm the pre-commit hook runs cleanly.

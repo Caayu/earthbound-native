@@ -1,0 +1,5 @@
+# Project-scoped OpenAI Codex configuration (applied only when trusted).
+# Do not pin permanent models, credentials, API keys, or machine-local paths.
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+project_doc_max_bytes = 32768
