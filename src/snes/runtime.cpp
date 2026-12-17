@@ -53,8 +53,13 @@ Mapping detect(std::span<const std::uint8_t> rom) {
 }  // namespace
 
 SnesRuntime SnesRuntime::open(const std::filesystem::path& path) {
-    auto extension = path.extension();
-    if (extension != ".sfc" && extension != ".smc" && extension != ".SFC" && extension != ".SMC") {
+    auto extension = path.extension().u8string();
+    for (auto& ch : extension) {
+        if (ch >= u8'A' && ch <= u8'Z') {
+            ch = static_cast<char8_t>(ch + 32);
+        }
+    }
+    if (extension != u8".sfc" && extension != u8".smc") {
         throw std::invalid_argument("Choose an uncompressed .sfc or .smc file.");
     }
     std::error_code ec;

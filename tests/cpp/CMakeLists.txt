@@ -55,6 +55,10 @@ endif()
 add_test(NAME ebn_host_tests COMMAND ebn_host_tests)
 add_test(NAME native_demo COMMAND earthbound-native --scene native --max-frames 2 --no-vsync)
 add_test(NAME native_benchmark COMMAND earthbound-native --benchmark-native)
+add_test(NAME snes_player COMMAND Python3::Interpreter
+    "${PROJECT_SOURCE_DIR}/tests/snes_player.py" $<TARGET_FILE:earthbound-native>)
+set_tests_properties(snes_player PROPERTIES TIMEOUT 45
+    ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy")
 set_tests_properties(native_demo native_benchmark PROPERTIES TIMEOUT 20)
 set_tests_properties(ebn_host_tests native_demo PROPERTIES
     ENVIRONMENT "SDL_VIDEODRIVER=dummy"

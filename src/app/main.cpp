@@ -5,6 +5,7 @@
 #include "presentation/demo_scene.hpp"
 #include "presentation/framebuffer.hpp"
 #include "presentation/viewport.hpp"
+#include "snes/runtime.hpp"
 
 #include <charconv>
 #include <chrono>
@@ -16,10 +17,12 @@
 #include <iomanip>
 #include <iostream>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <system_error>
 #include <thread>
+#include <vector>
 
 namespace {
 
@@ -27,6 +30,8 @@ struct AppOptions {
     ebn::HostConfig host{};
     ebn::AspectMode aspect{ebn::AspectMode::Square1x1};
     ebn::SceneKind scene{ebn::SceneKind::Native};
+    bool explicit_scene{false};
+    std::optional<std::filesystem::path> cartridge{};
     std::optional<bool> hud_override{};
     bool explicit_size{false};
     bool explicit_warmup{false};
@@ -46,7 +51,8 @@ void print_help() {
     std::cout
         << ebn::kAppName << ' ' << ebn::kAppVersion << " - Classic Pixel-Art Runtime\n"
         << "\n"
-        << "Usage: earthbound-native [options]\n"
+        << "Usage: earthbound-native [--rom <file.sfc|file.smc> | --scene <name>] [options]\n"
+        << "Launch without arguments to choose a local cartridge. Drag and drop onto the EXE also works.\n"
         << "\n"
         << "Options:\n"
         << "  --width <px>              Initial window / fullscreen width (default: 1280)\n"
@@ -54,12 +60,13 @@ void print_help() {
         << "  --mode <name>             windowed | borderless | fullscreen (default: windowed)\n"
         << "  --refresh-hz <hz>         Target refresh rate for fullscreen mode (0 = desktop)\n"
         << "  --aspect <name>           square | 8:7 (default: square)\n"
-        << "  --scene <name>            native (default) | calibration | grid | motion\n"
+        << "  --rom <path>              Play a trusted local cartridge (no saves or captures)\n"
+        << "  --scene <name>            native (experimental) | calibration | grid | motion\n"
         << "  --hud / --no-hud          Overlay (default: off in native, on elsewhere)\n"
         << "  --vsync / --no-vsync      Enable (1) or disable (0) VSync (default: 1)\n"
         << "  --vsync-interval <n>      VSync interval: -1 (adaptive), 0 (off), 1, or 2\n"
         << "  --warmup-frames <n>       Positive frames skipped before recording benchmark\n"
-        << "  --max-frames <n>          Exit cleanly after presenting n frames\n"
+        << "  --max-frames <n>          Exit after n emulated frames or n demo presentations\n"
         << "  --deterministic-ticks <n> Advance scene exactly n ticks and freeze for capture\n"
         << "  --offscreen-size <WxH>    Render single GPU offscreen target (e.g. 7680x4320)\n"
         << "  --capture-bmp <path>      Save presented or offscreen frame as BMP\n"
@@ -69,7 +76,9 @@ void print_help() {
         << "  --version                 Print version and exit\n"
         << "  -h, --help                Show this help and exit\n"
         << "\n"
-        << "Controls:\n"
+        << "Cartridge controls: D-pad / arrows, Z X A S = B A Y X, D C = L R, Enter / Right Shift = Start / Select\n"
+        << "P / Space pauses, R resets. Gamepads use the SNES button positions.\n"
+        << "Demo controls and window shortcuts:\n"
         << "  WASD / Arrows             Move pixel crosshair\n"
         << "  Tab                       Cycle scene (Native / Calibration / Grid / Motion)\n"
         << "  P / Space                 Pause or resume animation\n"
@@ -161,7 +170,14 @@ bool parse_args(int argc, char** argv, AppOptions& opts, std::string& error) {
             opts.show_version = true;
             return true;
         }
-        if (arg == "--info-json") {
+        if (arg == "--rom" || (!arg.empty() && arg.front() != '-')) {
+            std::string_view val = arg;
+            if (opts.cartridge || (arg == "--rom" && !need_value(val)) || val.empty()) {
+                error = "Specify one cartridge file.";
+                return false;
+            }
+            opts.cartridge = std::filesystem::path(std::u8string(val.begin(), val.end()));
+        } else if (arg == "--info-json") {
             opts.show_info_json = true;
         } else if (arg == "--benchmark-native") {
             opts.benchmark_native = true;
@@ -235,6 +251,7 @@ bool parse_args(int argc, char** argv, AppOptions& opts, std::string& error) {
                 return false;
             }
         } else if (arg == "--scene") {
+            opts.explicit_scene = true;
             std::string_view val;
             if (!need_value(val)) {
                 return false;
@@ -302,6 +319,12 @@ bool parse_args(int argc, char** argv, AppOptions& opts, std::string& error) {
 
     if (opts.explicit_size && opts.host.mode == ebn::WindowMode::ExclusiveFullscreen) {
         opts.host.fullscreen_size = opts.host.window_size;
+    }
+    if (opts.cartridge && (opts.explicit_scene || opts.benchmark_native || opts.show_info_json ||
+            opts.benchmark_json || opts.capture_bmp || opts.offscreen_size || opts.deterministic_ticks ||
+            opts.hud_override || opts.explicit_warmup)) {
+        error = "Cartridge mode cannot be combined with demo, capture or benchmark options.";
+        return false;
     }
     if (opts.benchmark_json.has_value() && !opts.explicit_warmup) {
         opts.warmup_frames = 10U;
@@ -416,6 +439,110 @@ bool write_benchmark_json(
     return out.good();
 }
 
+bool handle_window(ebn::WindowHost& host, const ebn::HostEvents& events, ebn::AspectMode& aspect) {
+    if (events.toggle_aspect) {
+        aspect = (aspect == ebn::AspectMode::Square1x1)
+                     ? ebn::AspectMode::Par8x7
+                     : ebn::AspectMode::Square1x1;
+    }
+    if (events.toggle_vsync) {
+        (void)host.set_vsync_interval(host.vsync_enabled() ? 0 : 1);
+    }
+    if (events.toggle_borderless) {
+        const auto target = (host.window_mode() == ebn::WindowMode::Borderless)
+                                ? ebn::WindowMode::Windowed
+                                : ebn::WindowMode::Borderless;
+        (void)host.set_window_mode(target);
+    }
+    if (events.toggle_fullscreen) {
+        const auto target = (host.window_mode() == ebn::WindowMode::ExclusiveFullscreen)
+                                ? ebn::WindowMode::Windowed
+                                : ebn::WindowMode::ExclusiveFullscreen;
+        (void)host.set_window_mode(target);
+    }
+    if (events.cycle_mode) {
+        (void)host.set_window_mode(next_window_mode(host.window_mode()));
+    }
+    if (events.escape_pressed) {
+        if (host.window_mode() != ebn::WindowMode::Windowed) {
+            (void)host.set_window_mode(ebn::WindowMode::Windowed);
+        } else {
+            return false;
+        }
+    }
+    return true;
+}
+
+int play(const AppOptions& opts) {
+    using namespace ebn;
+    const auto path = opts.cartridge ? *opts.cartridge : WindowHost::choose_cartridge();
+    if (path.empty()) {
+        return 0;
+    }
+    auto snes = SnesRuntime::open(path);
+    HostConfig config = opts.host;
+    config.framebuffer_size = snes.video().size();
+    const char* region = snes.period_ns() == kNtscStepNs ? "NTSC" : "PAL";
+    config.title += std::string(" | SNES ") + region + " | P Pause | R Reset | F11 Fullscreen";
+    std::string error;
+    auto host = WindowHost::create(config, &error);
+    if (!host) {
+        throw std::runtime_error(error);
+    }
+    if (!host->start_player_io(SnesRuntime::sample_rate)) {
+        std::cerr << "No playback device. Continuing without sound.\n";
+    }
+
+    auto aspect = opts.aspect;
+    FrameClock clock({snes.period_ns()});
+    const auto start = WindowHost::monotonic_now_ns();
+    clock.reset(start);
+    std::uint64_t frames = 0;
+    bool paused = false;
+    bool redraw = true;
+    std::cout << "SNES | LakeSnes interpreter | " << region << " | " << snes.period_ns() << " ns/frame\n";
+    while (opts.max_frames == 0 || frames < opts.max_frames) {
+        const auto events = host->poll_events();
+        if (events.quit_requested || !handle_window(*host, events, aspect)) {
+            break;
+        }
+        const auto now = WindowHost::monotonic_now_ns();
+        if (events.demo.pause_pressed || events.demo.reset_pressed) {
+            paused = !paused && !events.demo.reset_pressed;
+            if (events.demo.reset_pressed) {
+                snes.reset();
+            }
+            host->clear_audio();
+            clock.reset(now);
+            redraw = true;
+        }
+        const auto tick = clock.advance(now);
+        if (!paused && tick.steps != 0) {
+            const auto buttons = host->joypad();
+            for (std::uint32_t i = 0; i < tick.steps; ++i) {
+                snes.run_frame(buttons);
+                host->queue_audio(snes.audio());
+                if (++frames == opts.max_frames) {
+                    break;
+                }
+            }
+            redraw = true;
+        }
+        if (redraw || events.resized || events.toggle_aspect || host->vsync_enabled()) {
+            const auto layout = compute_viewport(snes.logical_size(), host->drawable_size(), aspect);
+            if (!host->present(snes.video(), layout)) {
+                throw std::runtime_error("Classic presentation failed.");
+            }
+            redraw = false;
+        } else {
+            std::this_thread::sleep_for(std::chrono::milliseconds(paused ? 8 : 1));
+        }
+    }
+    std::cout << "Emulated frames: " << frames << " | elapsed ns: "
+              << WindowHost::monotonic_now_ns() - start << '\n';
+    return 0;
+}
+
 int benchmark_native() {
     using namespace ebn::cpu;
     using Clock = std::chrono::steady_clock;
@@ -458,7 +585,7 @@ int benchmark_native() {
 
 }  // namespace
 
-int main(int argc, char** argv) {
+int run_app(int argc, char** argv) {
     AppOptions opts{};
     std::string parse_error;
     if (!parse_args(argc, argv, opts, parse_error)) {
@@ -476,6 +603,19 @@ int main(int argc, char** argv) {
 
     if (opts.benchmark_native) {
         return benchmark_native();
+    }
+
+    if (opts.cartridge || (!opts.explicit_scene && !opts.show_info_json && !opts.offscreen_size &&
+                           !opts.benchmark_json && !opts.capture_bmp && !opts.deterministic_ticks)) {
+        try {
+            return play(opts);
+        } catch (const std::exception& e) {
+            std::cerr << "SNES: " << e.what() << '\n';
+            if (!opts.cartridge) {
+                ebn::WindowHost::show_error(e.what());
+            }
+            return 1;
+        }
     }
 
     if (opts.offscreen_size.has_value() || opts.show_info_json) {
@@ -612,35 +752,8 @@ int main(int argc, char** argv) {
         if (events.toggle_hud) {
             hud_override = !hud_override.value_or(scene.scene() != ebn::SceneKind::Native);
         }
-        if (events.toggle_aspect) {
-            aspect = (aspect == ebn::AspectMode::Square1x1)
-                         ? ebn::AspectMode::Par8x7
-                         : ebn::AspectMode::Square1x1;
-        }
-        if (events.toggle_vsync) {
-            (void)host->set_vsync_interval(host->vsync_enabled() ? 0 : 1);
-        }
-        if (events.toggle_borderless) {
-            const auto target = (host->window_mode() == ebn::WindowMode::Borderless)
-                                    ? ebn::WindowMode::Windowed
-                                    : ebn::WindowMode::Borderless;
-            (void)host->set_window_mode(target);
-        }
-        if (events.toggle_fullscreen) {
-            const auto target = (host->window_mode() == ebn::WindowMode::ExclusiveFullscreen)
-                                    ? ebn::WindowMode::Windowed
-                                    : ebn::WindowMode::ExclusiveFullscreen;
-            (void)host->set_window_mode(target);
-        }
-        if (events.cycle_mode) {
-            (void)host->set_window_mode(next_window_mode(host->window_mode()));
-        }
-        if (events.escape_pressed) {
-            if (host->window_mode() != ebn::WindowMode::Windowed) {
-                (void)host->set_window_mode(ebn::WindowMode::Windowed);
-            } else {
-                break;
-            }
+        if (!handle_window(*host, events, aspect)) {
+            break;
         }
 
         pending_pause = pending_pause || events.demo.pause_pressed;
@@ -753,3 +866,22 @@ int main(int argc, char** argv) {
 
     return 0;
 }
+
+#if defined(_WIN32) && defined(_MSC_VER)
+// The Windows CRT's narrow argv cannot round-trip all local filenames.
+int wmain(int argc, wchar_t** wide) {
+    std::vector<std::string> utf8;
+    std::vector<char*> argv;
+    utf8.reserve(static_cast<std::size_t>(argc));
+    for (int i = 0; i < argc; ++i) {
+        const auto arg = std::filesystem::path(wide[i]).u8string();
+        utf8.emplace_back(reinterpret_cast<const char*>(arg.data()), arg.size());
+        argv.push_back(utf8.back().data());
+    }
+    return run_app(argc, argv.data());
+}
+#else
+int main(int argc, char** argv) {
+    return run_app(argc, argv);
+}
+#endif

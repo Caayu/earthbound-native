@@ -84,13 +84,28 @@ TEST_CASE("SPC upload and execution signal the main CPU through port 2") {
     send(0x43, 2);
     send(0x41, 1);
     send(0x40, 0xcc);
+    // Enable DSP voice zero with built-in noise and direct gain. No sample data.
+    Bytes spc;
+    const auto dsp = [&spc](std::uint8_t reg, std::uint8_t value) {
+        spc.insert(spc.end(), {0x8f, reg, 0xf2, 0x8f, value, 0xf3});
+    };
+    dsp(0x6c, 0x3f);
+    dsp(0x0c, 64);
+    dsp(0x1c, 64);
+    dsp(0x00, 64);
+    dsp(0x01, 64);
+    dsp(0x05, 0);
+    dsp(0x07, 64);
+    dsp(0x3d, 1);
+    dsp(0x4c, 1);
+    spc.insert(spc.end(), {0x8f, 31, 0xf6, 0x2f, 0xfe}); // MOV $F6,#31 then BRA
     std::uint8_t index = 0;
-    for (const auto byte : Bytes{0x8f, 31, 0xf6, 0x2f, 0xfe}) { // MOV $F6,#31 then BRA
+    for (const auto byte : spc) {
         send(0x41, byte);
         send(0x40, index++);
     }
     send(0x41, 0);
-    send(0x40, 7);
+    send(0x40, static_cast<std::uint8_t>(index + 2));
     code.insert(code.end(), {0xad, 0x42, 0x21, 0xc9, 31, 0xd0, 0xf9});
     send(0x21, 0);
     send(0x22, 31);
@@ -103,6 +118,19 @@ TEST_CASE("SPC upload and execution signal the main CPU through port 2") {
     CHECK(snes.video().get_pixel(300, 400) == pack_argb(255, 0, 0));
     CHECK(snes.period_ns() == kNtscStepNs);
     CHECK(snes.audio().size() == 1596);
+    CHECK(std::any_of(snes.audio().begin(), snes.audio().end(), [](auto v) { return v != 0; }));
+}
+
+TEST_CASE("ExHiROM resets in the high half of a mirrored six MiB cartridge") {
+    const auto hi = cartridge({0xa9, 15, 0x8d, 0, 0x21, 0x9c, 0x21, 0x21,
+                               0xa9, 31, 0x8d, 0x22, 0x21, 0x9c, 0x22, 0x21, 0xdb}, true);
+    Bytes rom(6 * 1024 * 1024);
+    std::copy(hi.begin(), hi.end(), rom.begin() + 0x400000);
+    rom[0x40ffd5] = 0x35;
+    rom[0x40ffd7] = 13;
+    SnesRuntime snes(rom);
+    snes.run_frame(0);
+    CHECK(snes.video().get_pixel(0, 200) == pack_argb(255, 0, 0));
 }
 
 TEST_CASE("Reject truncated, unmapped, oversized and special-chip cartridges") {

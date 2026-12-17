@@ -7,6 +7,7 @@ target_link_libraries(earthbound-native
         ebn_core
         ebn_presentation
         ebn_platform
+        ebn_snes
 )
 
 ebn_set_project_warnings(earthbound-native ${EBN_WARNINGS_AS_ERRORS})

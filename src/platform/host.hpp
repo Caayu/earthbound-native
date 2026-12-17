@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 
 namespace ebn {
@@ -32,7 +33,7 @@ enum class WindowMode : std::uint8_t {
 }
 
 struct HostConfig {
-    std::string title{"EarthBound Native - v0.2.0"};
+    std::string title{"EarthBound Native - v0.3.0"};
     Size2i window_size{1280, 720};
     Size2i min_window_size{kFramebufferWidth, kFramebufferHeight};
     Size2i framebuffer_size{kFramebufferSize};
@@ -76,6 +77,13 @@ public:
     WindowHost& operator=(WindowHost&&) noexcept;
 
     [[nodiscard]] HostEvents poll_events();
+
+    [[nodiscard]] static std::filesystem::path choose_cartridge();
+    static void show_error(const char* message);
+    bool start_player_io(int sample_rate);
+    [[nodiscard]] std::uint16_t joypad() const noexcept;
+    void queue_audio(std::span<const std::int16_t> samples);
+    void clear_audio();
 
     bool set_window_mode(WindowMode mode);
     bool set_vsync_interval(int interval);

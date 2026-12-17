@@ -13,7 +13,7 @@
   with the MIT notice and verify the archive SHA-256.
 - [x] Run `powershell -File tools/build_win64.ps1 -Config Debug -WarningsAsErrors -Test`.
   Expect green CTest coverage of original homebrew, cartridge validation,
-  CPU, PPU, joypad and timing.
+  CPU, PPU, SPC/DSP, joypad, timing and the `snes_player` CLI smoke test.
 - [ ] Run `powershell -File tools/build_win64.ps1 -Config Release -WarningsAsErrors -Test -Stage -StageDir dist/v0.3.0-win64`.
   Expect all tests green and a working x64 player with licenses and hashes.
 - [ ] Run the [standard checks](testing/README.md#standard-commands), expect

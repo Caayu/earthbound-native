@@ -4,7 +4,9 @@
 
 #include <algorithm>
 #include <atomic>
+#include <array>
 #include <limits>
+#include <stdexcept>
 #include <string>
 #include <system_error>
 #include <utility>
@@ -163,6 +165,8 @@ struct WindowHost::Impl {
     RendererPtr renderer{};
     TexturePtr fb_texture{};
     TexturePtr hud_texture{};
+    std::unique_ptr<SDL_Gamepad, decltype(&SDL_CloseGamepad)> pad{nullptr, SDL_CloseGamepad};
+    std::unique_ptr<SDL_AudioStream, decltype(&SDL_DestroyAudioStream)> audio{nullptr, SDL_DestroyAudioStream};
 
     Size2i fb_size{};
     Size2i hud_size{};
@@ -205,17 +209,14 @@ struct WindowHost::Impl {
         }
     }
 
-    void draw_scene_and_hud(
+    bool draw_scene_and_hud(
         const Framebuffer& fb,
         const ViewportLayout& layout,
         const Framebuffer* hud_fb,
         Size2i target_size) const {
-        if (fb.size() == fb_size && !fb.pixels().empty()) {
-            SDL_UpdateTexture(
-                fb_texture.get(),
-                nullptr,
-                fb.pixels().data(),
-                fb.pitch_bytes());
+        if (fb.size() != fb_size || fb.pixels().empty() ||
+            !SDL_UpdateTexture(fb_texture.get(), nullptr, fb.pixels().data(), fb.pitch_bytes())) {
+            return false;
         }
 
         SDL_SetRenderDrawColor(renderer.get(), 6, 8, 12, 255);
@@ -228,7 +229,9 @@ struct WindowHost::Impl {
                 static_cast<float>(layout.dest.width),
                 static_cast<float>(layout.dest.height),
             };
-            SDL_RenderTexture(renderer.get(), fb_texture.get(), nullptr, &dst);
+            if (!SDL_RenderTexture(renderer.get(), fb_texture.get(), nullptr, &dst)) {
+                return false;
+            }
         }
 
         if (hud_fb != nullptr && hud_texture && hud_fb->size() == hud_size) {
@@ -258,6 +261,7 @@ struct WindowHost::Impl {
             };
             SDL_RenderTexture(renderer.get(), hud_texture.get(), nullptr, &hud_dst);
         }
+        return true;
     }
 
     bool save_target_bmp(const std::filesystem::path& path, std::string* error_out) const {
@@ -396,6 +400,91 @@ bool WindowHost::set_vsync_interval(int interval) {
     return ok && (impl_->vsync_interval == interval);
 }
 
+std::filesystem::path WindowHost::choose_cartridge() {
+    SdlVideoGuard video;
+    std::string error;
+    if (!video.init(&error)) {
+        throw std::runtime_error(error);
+    }
+    struct Selection {
+        std::atomic<bool> ready{};
+        std::string path;
+        std::string failure;
+    } result;
+    static constexpr SDL_DialogFileFilter types[] = {{"SNES cartridge", "sfc;smc"}};
+    SDL_ShowOpenFileDialog([](void* data, const char* const* files, int) {
+        auto& selection = *static_cast<Selection*>(data);
+        if (!files) {
+            selection.failure = SDL_GetError();
+        } else if (files[0]) {
+            selection.path = files[0];
+        }
+        selection.ready.store(true, std::memory_order_release);
+    }, &result, nullptr, types, 1, nullptr, false);
+    while (!result.ready.load(std::memory_order_acquire)) {
+        SDL_PumpEvents();
+        SDL_Delay(10);
+    }
+    if (!result.failure.empty()) {
+        throw std::runtime_error(result.failure);
+    }
+    return std::filesystem::path(std::u8string(result.path.begin(), result.path.end()));
+}
+
+void WindowHost::show_error(const char* message) {
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "SNES Runtime", message, nullptr);
+}
+
+bool WindowHost::start_player_io(int sample_rate) {
+    // SDL sends a device-added event for each already connected controller.
+    (void)SDL_InitSubSystem(SDL_INIT_GAMEPAD);
+    if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
+        return false;
+    }
+    const SDL_AudioSpec spec{SDL_AUDIO_S16, 2, sample_rate};
+    impl_->audio.reset(SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, nullptr, nullptr));
+    if (!impl_->audio || !SDL_ResumeAudioStreamDevice(impl_->audio.get())) {
+        impl_->audio.reset();
+        return false;
+    }
+    return true;
+}
+
+std::uint16_t WindowHost::joypad() const noexcept {
+    constexpr std::array keys{
+        SDL_SCANCODE_Z, SDL_SCANCODE_A, SDL_SCANCODE_RSHIFT, SDL_SCANCODE_RETURN,
+        SDL_SCANCODE_UP, SDL_SCANCODE_DOWN, SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT,
+        SDL_SCANCODE_X, SDL_SCANCODE_S, SDL_SCANCODE_D, SDL_SCANCODE_C};
+    constexpr std::array buttons{
+        SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_WEST, SDL_GAMEPAD_BUTTON_BACK,
+        SDL_GAMEPAD_BUTTON_START, SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_GAMEPAD_BUTTON_DPAD_DOWN,
+        SDL_GAMEPAD_BUTTON_DPAD_LEFT, SDL_GAMEPAD_BUTTON_DPAD_RIGHT, SDL_GAMEPAD_BUTTON_EAST,
+        SDL_GAMEPAD_BUTTON_NORTH, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER};
+    const bool* state = SDL_GetKeyboardState(nullptr);
+    const bool alt = (SDL_GetModState() & SDL_KMOD_ALT) != 0;
+    std::uint16_t mask = 0;
+    for (std::size_t i = 0; i < keys.size(); ++i) {
+        if ((state[keys[i]] && !(alt && keys[i] == SDL_SCANCODE_RETURN)) ||
+            (impl_->pad && SDL_GetGamepadButton(impl_->pad.get(), buttons[i]))) {
+            mask |= static_cast<std::uint16_t>(1U << i);
+        }
+    }
+    return mask;
+}
+
+void WindowHost::queue_audio(std::span<const std::int16_t> samples) {
+    // Bound latency during stalls or if the audio device stops draining.
+    if (impl_->audio && SDL_GetAudioStreamQueued(impl_->audio.get()) < 19200) {
+        SDL_PutAudioStreamData(impl_->audio.get(), samples.data(), static_cast<int>(samples.size_bytes()));
+    }
+}
+
+void WindowHost::clear_audio() {
+    if (impl_->audio) {
+        SDL_ClearAudioStream(impl_->audio.get());
+    }
+}
+
 HostEvents WindowHost::poll_events() {
     HostEvents out{};
     if (!impl_ || !impl_->window) {
@@ -406,6 +495,16 @@ HostEvents WindowHost::poll_events() {
     SDL_Event event{};
     while (SDL_PollEvent(&event)) {
         switch (event.type) {
+            case SDL_EVENT_GAMEPAD_ADDED:
+                if (!impl_->pad) {
+                    impl_->pad.reset(SDL_OpenGamepad(event.gdevice.which));
+                }
+                break;
+            case SDL_EVENT_GAMEPAD_REMOVED:
+                if (impl_->pad && SDL_GetGamepadID(impl_->pad.get()) == event.gdevice.which) {
+                    impl_->pad.reset();
+                }
+                break;
             case SDL_EVENT_QUIT:
             case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
                 out.quit_requested = true;
@@ -625,15 +724,25 @@ bool WindowHost::present(
         return false;
     }
 
-    impl_->draw_scene_and_hud(fb, layout, hud_fb, impl_->drawable_size);
+    // A cartridge can change the number of visible lines on any frame.
+    if (fb.size() != impl_->fb_size) {
+        auto replacement = create_streaming_texture(impl_->renderer.get(), fb.size(), false, capture_error_out);
+        if (!replacement) {
+            return false;
+        }
+        impl_->fb_texture = std::move(replacement);
+        impl_->fb_size = fb.size();
+    }
+    if (!impl_->draw_scene_and_hud(fb, layout, hud_fb, impl_->drawable_size)) {
+        return false;
+    }
 
     bool capture_ok = true;
     if (capture_bmp_path != nullptr) {
         capture_ok = impl_->save_target_bmp(*capture_bmp_path, capture_error_out);
     }
 
-    SDL_RenderPresent(impl_->renderer.get());
-    return capture_ok;
+    return SDL_RenderPresent(impl_->renderer.get()) && capture_ok;
 }
 
 bool WindowHost::render_offscreen_bmp(
@@ -679,7 +788,9 @@ bool WindowHost::render_offscreen_bmp(
         return false;
     }
 
-    impl_->draw_scene_and_hud(fb, layout, hud_fb, target_size);
+    if (!impl_->draw_scene_and_hud(fb, layout, hud_fb, target_size)) {
+        return false;
+    }
     return impl_->save_target_bmp(capture_bmp_path, error_out);
 }
 
