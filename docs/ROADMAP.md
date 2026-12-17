@@ -3,7 +3,7 @@
 Milestones execute **sequentially**. Advancing past a milestone requires its
 exit criteria to be verified with recorded evidence and explicit user approval.
 
-## `v0.1.0-A` — Repository Foundation & Agent Infrastructure *(Active)*
+## `v0.1.0-A` — Repository Foundation & Agent Infrastructure *(Completed — 2026-12-17)*
 
 - **Goal:** Establish a secure, versioned, reproducible, and session-recoverable repository foundation.
 - **Deliverables:**
