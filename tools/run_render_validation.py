@@ -39,11 +39,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--exe",
         type=Path,
-        default=Path("dist/v0.2.0-win64/earthbound-native.exe"),
+        default=Path("dist/v0.3.0-win64/earthbound-native.exe"),
         help="Path to Release executable.",
     )
-    parser.add_argument("--evidence-dir", type=Path, default=Path("local/evidence/v0.2.0"))
-    parser.add_argument("--bench-dir", type=Path, default=Path("local/benchmarks/v0.2.0"))
+    parser.add_argument("--evidence-dir", type=Path, default=Path("local/evidence/v0.3.0"))
+    parser.add_argument("--bench-dir", type=Path, default=Path("local/benchmarks/v0.3.0"))
     parser.add_argument("--warmup-frames", type=int, default=30)
     parser.add_argument("--measured-frames", type=int, default=180)
     parser.add_argument("--skip-live", action="store_true", help="Run offscreen fidelity matrix only.")

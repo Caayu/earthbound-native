@@ -211,6 +211,10 @@ try {
         if (-not (Test-Path $sdlCopyright)) {
             throw "SDL3 copyright notice not found at $sdlCopyright."
         }
+        $lakeLicense = Join-Path $buildDir 'src\snes\lakesnes\LICENSE.txt'
+        if (-not (Test-Path -LiteralPath $lakeLicense -PathType Leaf)) {
+            throw "LakeSnes license not found at $lakeLicense."
+        }
 
         if (Test-Path $StageDir) {
             Remove-Item -Path $StageDir -Recurse -Force
@@ -223,6 +227,8 @@ try {
         Copy-Item -Path (Join-Path $repoRoot 'LICENSE') -Destination (Join-Path $StageDir 'LICENSE') -Force
         Copy-Item -Path (Join-Path $repoRoot 'THIRD_PARTY_NOTICES.md') -Destination (Join-Path $StageDir 'THIRD_PARTY_NOTICES.md') -Force
         Copy-Item -Path $sdlCopyright -Destination (Join-Path $licensesDir 'sdl3-copyright.txt') -Force
+        Copy-Item -LiteralPath $lakeLicense -Destination (Join-Path $licensesDir 'lakesnes.txt') -Force
+        Copy-Item -LiteralPath (Join-Path $repoRoot 'docs\PLAY.md') -Destination (Join-Path $StageDir 'PLAY.md') -Force
 
         Write-Sha256Manifest -RootDir $StageDir
         $stagedExe = (Resolve-Path (Join-Path $StageDir 'earthbound-native.exe')).Path

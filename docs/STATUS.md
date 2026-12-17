@@ -7,7 +7,8 @@ See [ADR-0008](decisions/ADR-0008-snes-runtime.md).
 | --- | --- | --- |
 | 0 | Baseline and core selection | v0.2.0 Windows rerun, 32 Python, 24/24 Debug and Release. [License audit](audit/2026-12-17-snes-cores.md). `8c59fc7` |
 | 1 | Interpreter, cartridge, PPU, SPC port upload, joypad and regional timing | 28/28 Windows Debug including four SNES cases. `018e7c8` |
-| 2 | SDL file selection, video, sound, keyboard/gamepad and original Ribbons homebrew | 30/30 Windows Debug. Release dialog opened a Unicode path and Z changed a rendered color. |
+| 2 | SDL file selection, video, sound, keyboard/gamepad and original Ribbons homebrew | 30/30 Windows Debug. Release dialog opened a Unicode path and Z changed a rendered color. `ed06e77` |
+| 3 | Windows Release x64, licenses, guide and ZIP | 30/30 Release, 21/21 Classic checks, 7/7 hashes, NTSC/PAL after extraction. |
 
 ## Resume
 
