@@ -39,12 +39,15 @@ layout, YAML frontmatter with `name` and `description`).
 | `dependency-compliance` | Auditing `candidates/`, verifying licenses/provenance/transitive deps, updating `THIRD_PARTY_NOTICES.md`, or writing licensing ADRs | [SKILL.md](.agents/skills/dependency-compliance/SKILL.md) |
 | `quality-gates` | Running hooks, security/integrity guards, link/skill validators, `unittest`, or writing milestone evidence logs | [SKILL.md](.agents/skills/quality-gates/SKILL.md) |
 | `github-maintenance` | Editing `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `.editorconfig`, templates, or `.github/workflows/` | [SKILL.md](.agents/skills/github-maintenance/SKILL.md) |
+| `cpp-engineering` | Editing C++20 sources under `src/` or `tests/cpp/`, RAII ownership, warnings, or acyclic module boundaries | [SKILL.md](.agents/skills/cpp-engineering/SKILL.md) |
+| `native-build` | Editing `CMakeLists.txt`, `cmake/*.cmake`, `CMakePresets.json`, `vcpkg*.json`, build scripts, or running CMake/Ninja/CTest | [SKILL.md](.agents/skills/native-build/SKILL.md) |
+| `pixel-rendering` | Editing `src/presentation/`, integer scaling, nearest-neighbor sampling, PAR/DAR, 4K viewport, procedural demo, or HUD | [SKILL.md](.agents/skills/pixel-rendering/SKILL.md) |
+| `platform-portability` | Editing `src/platform/`, window lifecycle, HiDPI, fullscreen modes, monotonic timing, or cross-platform contracts | [SKILL.md](.agents/skills/platform-portability/SKILL.md) |
+| `release-engineering` | Staging local/release bundles under `dist/`, bundling notices, generating `SHA256SUMS.txt`, or cutting releases | [SKILL.md](.agents/skills/release-engineering/SKILL.md) |
 
-Deferred skills (`cpp-engineering`, `native-build`, `pixel-rendering`,
-`platform-portability`, `performance-engineering`, `fidelity-testing`,
-`release-engineering`) are not created yet to avoid speculative instructions;
-their scopes and target milestones are registered in
-[docs/ROADMAP.md](docs/ROADMAP.md#agent-skills-roadmap).
+Deferred skills (`performance-engineering`, `fidelity-testing`) are not created
+yet to avoid speculative instructions; their scopes and target milestones are
+registered in [docs/ROADMAP.md](docs/ROADMAP.md#agent-skills-roadmap).
 
 ## Environment Notes
 

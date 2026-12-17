@@ -11,8 +11,8 @@
 | Block | Scope | Status | Commit / Verification |
 | --- | --- | --- | --- |
 | 0 | Push `v0.1.0-B`, open PR #1, pass CI (`ubuntu-latest` 3.10/3.12, `windows-latest` 3.12, `macos-latest` 3.12), merge to `main`, create `feat/v0.1.0-c-native-runtime` | Done | Merged PR #1 at `3a64b13` (8/8 checks passed across `push` run `50154228050` and `pull_request` run `50154279701` after rerunning transient macOS queue timeout) |
-| 1 | `ADR-0005` (pinned `SDL3` `3.4.16#1`, `Catch2` `3.16.0`, `vcpkg` baseline `6ade29bb`), `docs/decisions/README.md`, `THIRD_PARTY_NOTICES.md` | Done | `HEAD` (in progress of commit) |
-| 2 | Five `v0.1.0-C` Agent Skills (`cpp-engineering`, `native-build`, `pixel-rendering`, `platform-portability`, `release-engineering`), `GEMINI.md`, `docs/ROADMAP.md`, `vcpkg.json`, `vcpkg-configuration.json`, CMake/Ninja/Presets skeleton | Pending | — |
+| 1 | `ADR-0005` (pinned `SDL3` `3.4.16#1`, `Catch2` `3.16.0`, `vcpkg` baseline `6ade29bb`), `docs/decisions/README.md`, `THIRD_PARTY_NOTICES.md` | Done | `25988c6`; `check_docs_links` 116/116 |
+| 2 | Five `v0.1.0-C` Agent Skills (`cpp-engineering`, `native-build`, `pixel-rendering`, `platform-portability`, `release-engineering`), `GEMINI.md`, `docs/ROADMAP.md`, `vcpkg.json`, `vcpkg-configuration.json`, CMake/Ninja/Presets skeleton | Done | `79fdba4` + `HEAD`; `check_skills` 9/9, `check_docs_links` 145/145 |
 | 3 | `src/core` (types, monotonic integer-ns clock/metrics) & `src/presentation` (viewport, integer scaling, coordinate conversion, framebuffer, bitmap font, procedural demo scene, HUD) | Pending | — |
 | 4 | `src/platform` (SDL3 RAII host, window/fullscreen/borderless, input, `SDL_Renderer`, BMP capture) & `src/app` (`main.cpp` game loop & CLI) | Pending | — |
 | 5 | `tests/cpp` (`Catch2 v3` + `CTest`), Debug & Release Windows x64 builds, real-window validation & local visual captures (`local/evidence/`) | Pending | — |

@@ -54,10 +54,10 @@ workflows.
 | `dependency-compliance` | Implemented | `v0.1.0-B` | Candidate and dependency licensing, provenance, transitive obligations, `THIRD_PARTY_NOTICES.md`, and licensing ADRs. |
 | `quality-gates` | Implemented | `v0.1.0-B` | Hook verification, security/integrity guards, link/skill validators, automated tests, and milestone evidence logging. |
 | `github-maintenance` | Implemented | `v0.1.0-B` | `README.md`, public governance files, changelog hygiene, issue/PR templates, truthful badges, and GitHub Actions workflows. |
-| `cpp-engineering` | Planned | `v0.1.0-C` | C++20 coding conventions, strict warning flags, fixed-width types, module boundaries, and sanitizer hygiene once native C++ sources exist. |
-| `native-build` | Planned | `v0.1.0-C` | CMake 3.22+/Ninja configuration, `CMakePresets.json`, pinned `find_package`/vcpkg dependency resolution, and CTest execution once the build skeleton lands. |
-| `pixel-rendering` | Planned | `v0.1.0-C` | Classic pixel-art presentation per [ADR-0002](decisions/ADR-0002-initial-graphics-direction.md) (integer scaling, nearest-neighbor sampling, optional PAR/DAR correction, 4K output) tested strictly with synthetic/original patterns. |
-| `platform-portability` | Planned | `v0.1.0-C` | Native OS/window/HiDPI/UTF-8 path/endianness portability across Windows, Linux, and macOS once `platform/` host code begins. (Repo-level LF and `.gitignore` rules are handled by `quality-gates`.) |
-| `release-engineering` | Planned | `v0.1.0-C` | Tagging, release notes cut from `CHANGELOG.md`, artifact packaging, SHA-256 checksums, and third-party notice bundling for the first tagged pre-release. |
+| `cpp-engineering` | Implemented | `v0.1.0-C` | C++20 coding conventions, strict warning flags, fixed-width types, RAII ownership, module boundaries, and sanitizer hygiene. |
+| `native-build` | Implemented | `v0.1.0-C` | CMake 3.22+/Ninja configuration, `CMakePresets.json`, pinned `find_package`/vcpkg manifest resolution, and CTest execution. |
+| `pixel-rendering` | Implemented | `v0.1.0-C` | Classic pixel-art presentation per [ADR-0002](decisions/ADR-0002-initial-graphics-direction.md) (integer scaling, nearest-neighbor sampling, optional PAR/DAR correction, 4K output) tested strictly with synthetic/original patterns. |
+| `platform-portability` | Implemented | `v0.1.0-C` | Native OS/window/HiDPI/fullscreen/UTF-8 path/monotonic timing portability across Windows, Linux, and macOS. (Repo-level LF and `.gitignore` rules are handled by `quality-gates`.) |
+| `release-engineering` | Implemented | `v0.1.0-C` | Reproducible git-ignored staging, third-party notice bundling, SHA-256 checksums, release notes cut from `CHANGELOG.md`, and authorized tagging. |
 | `performance-engineering` | Planned | `v0.2.0+` | Frame-pacing telemetry, reproducible profiling, memory/allocation budgets, and regression benchmarks once a live native executable and workload exist. |
 | `fidelity-testing` | Planned | `v0.2.0+` | User-supplied local ROM validation and differential/golden-trace verification against reference behavior once the asset loader and core execution layer exist. |

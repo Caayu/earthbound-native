@@ -16,7 +16,7 @@ Branch: `feat/v0.1.0-c-native-runtime` (do **not** advance to `v0.1.0-D`).
   - Acceptance: PR #1 merged to `main` after CI passed (`3a64b13`); `main` fast-forwarded; `feat/v0.1.0-c-native-runtime` checked out; GitHub `licenseInfo` reports `mit`.
 - [x] **Block 1 — `ADR-0005` & `THIRD_PARTY_NOTICES.md`**
   - Acceptance: `vcpkg` Git registry baseline (`6ade29bbd5a4c7e99439ec52adbc63c073953a57`), `SDL3` `3.4.16#1` (`Zlib AND MIT AND Apache-2.0 AND BSD-3-Clause`, `ibus`/`dbus` excluded), and `Catch2` `3.16.0` (`BSL-1.0`) recorded with exact SHAs before adding `vcpkg.json` or build files; `python tools/check_docs_links.py --repo-root .` exits `0`.
-- [ ] **Block 2 — `v0.1.0-C` Agent Skills & CMake/Ninja/vcpkg skeleton**
+- [x] **Block 2 — `v0.1.0-C` Agent Skills & CMake/Ninja/vcpkg skeleton**
   - Acceptance: Five skills (`cpp-engineering`, `native-build`, `pixel-rendering`, `platform-portability`, `release-engineering`) pass `python tools/check_skills.py --repo-root .` and stay concise (`<= 200` lines); `GEMINI.md` and `docs/ROADMAP.md` synced; `vcpkg.json`, `vcpkg-configuration.json`, `CMakeLists.txt`, `CMakePresets.json`, and `cmake/` enforce ISO C++20, reject in-source builds, and use Ninja + pinned manifest mode; `.gitignore` includes `vcpkg_installed/`.
 - [ ] **Block 3 — `src/core` & `src/presentation`**
   - Acceptance: Pure C++20 stdlib modules (zero OS/SDL headers) implementing fixed-width types, monotonic integer-nanosecond `FrameClock` and `FrameMetrics`, `256x224` `Framebuffer`, centered integer scaling (`Square1x1` and optional `Par8x7`, including 4K `3840x2160` -> `9x` `2304x2016`), HiDPI/viewport coordinate conversions, original 5x7 bitmap font, procedural demo scenes (`Calibration`, `Grid`), and optional diagnostic HUD buffer.
