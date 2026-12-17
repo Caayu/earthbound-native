@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - "feat/**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python-version: "3.10"
+          - os: ubuntu-latest
+            python-version: "3.12"
+          - os: windows-latest
+            python-version: "3.12"
+          - os: macos-latest
+            python-version: "3.12"
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Configure and verify local Git hooks
+        run: |
+          python tools/install_hooks.py
+          python tools/install_hooks.py --check
+
+      - name: Verify tracked files and security guards
+        run: |
+          python tools/check_staged.py --tracked --repo-root .
+          python tools/check_staged.py --staged --repo-root .
+
+      - name: Verify internal Markdown links and anchors
+        run: python tools/check_docs_links.py --repo-root .
+
+      - name: Verify Agent Skills layout and metadata
+        run: python tools/check_skills.py --repo-root .
+
+      - name: Run automated unit tests (synthetic fixtures only)
+        run: python -m unittest discover -s tests -v

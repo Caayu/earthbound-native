@@ -77,10 +77,11 @@ def _init_temp_repo(root: Path, *, install_hook: bool = True) -> None:
     shutil.copyfile(REPO_ROOT / ".gitattributes", root / ".gitattributes")
     (root / "tools").mkdir()
     shutil.copyfile(REPO_ROOT / "tools" / "check_staged.py", root / "tools" / "check_staged.py")
+    shutil.copyfile(REPO_ROOT / "tools" / "install_hooks.py", root / "tools" / "install_hooks.py")
     (root / ".githooks").mkdir()
-    (root / ".githooks" / "pre-commit").write_bytes(
-        (REPO_ROOT / ".githooks" / "pre-commit").read_bytes()
-    )
+    hook_path = root / ".githooks" / "pre-commit"
+    hook_path.write_bytes((REPO_ROOT / ".githooks" / "pre-commit").read_bytes())
+    hook_path.chmod(0o755)
     if install_hook:
         r = _git(root, "config", "--local", "core.hooksPath", ".githooks")
         if r.returncode != 0:
@@ -235,6 +236,9 @@ class TestRepositorySecurity(unittest.TestCase):
             (root / ".env.example").write_text("KEY=value\n", encoding="utf-8")
             (root / "docs" / "notes (clean).md").write_text("PATCH note text\n", encoding="utf-8")
             self.assertEqual(_git(root, "add", ".").returncode, 0)
+            self.assertEqual(
+                _git(root, "update-index", "--chmod=+x", ".githooks/pre-commit").returncode, 0
+            )
             ok_commit = _git(root, "commit", "-m", "chore: initial clean commit")
             self.assertEqual(
                 ok_commit.returncode,
@@ -462,6 +466,71 @@ class TestRepositorySecurity(unittest.TestCase):
             data_err = json.loads(r_err.stdout)
             self.assertFalse(data_err["ok"])
             self.assertIsNotNone(data_err["error"])
+
+    def test_tracked_mode_checks_integrity_and_regressions(self) -> None:
+        script = str(REPO_ROOT / "tools" / "check_staged.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _init_temp_repo(root, install_hook=False)
+            (root / "notes.md").write_text("# Clean\n", encoding="utf-8")
+            self.assertEqual(_git(root, "add", ".").returncode, 0)
+            self.assertEqual(
+                _git(root, "update-index", "--chmod=+x", ".githooks/pre-commit").returncode, 0
+            )
+
+            # Clean tracked tree passes
+            r_ok = subprocess.run(
+                [sys.executable, script, "--tracked", "--repo-root", str(root), "--json"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(r_ok.returncode, check_staged.EXIT_OK, r_ok.stdout + r_ok.stderr)
+            data_ok = json.loads(r_ok.stdout)
+            self.assertEqual(data_ok["mode"], "tracked")
+            self.assertTrue(data_ok["ok"])
+            self.assertEqual(data_ok["checked_count"], 6)
+
+            # Losing executable bit on .githooks/pre-commit is flagged
+            self.assertEqual(
+                _git(root, "update-index", "--chmod=-x", ".githooks/pre-commit").returncode, 0
+            )
+            rep_mode = check_staged.inspect_tracked(root)
+            self.assertIn(
+                "hook_not_executable",
+                {v["rule"] for v in rep_mode["violations"]},  # type: ignore[index]
+            )
+            self.assertEqual(
+                _git(root, "update-index", "--chmod=+x", ".githooks/pre-commit").returncode, 0
+            )
+
+            # Force-tracked ignored file, symlink, submodule, and missing protection file
+            (root / "leaked.SFC").write_bytes(b"synthetic")
+            self.assertEqual(_git(root, "add", "-f", "leaked.SFC").returncode, 0)
+            blob = _git(root, "hash-object", "-w", "--stdin", input_bytes=b"../escape")
+            oid = blob.stdout.decode("ascii").strip()
+            self.assertEqual(
+                _git(root, "update-index", "--add", "--cacheinfo", f"120000,{oid},sym").returncode,
+                0,
+            )
+            self.assertEqual(
+                _git(root, "update-index", "--add", "--cacheinfo", f"160000,{'2' * 40},sub").returncode,
+                0,
+            )
+            self.assertEqual(_git(root, "rm", "--cached", "tools/install_hooks.py").returncode, 0)
+
+            rep_bad = check_staged.inspect_tracked(root)
+            rules = {v["rule"] for v in rep_bad["violations"]}  # type: ignore[index]
+            self.assertTrue(
+                {
+                    "forbidden_extension",
+                    "gitignored_file_tracked",
+                    "symlink_blocked",
+                    "unapproved_submodule",
+                    "missing_protection_file",
+                }.issubset(rules),
+                f"Unexpected rules: {rules}",
+            )
 
 
 if __name__ == "__main__":

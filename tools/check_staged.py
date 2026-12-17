@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-EarthBound Native — Pre-Commit & Staged Content Guard (v0.1.0-A)
+EarthBound Native — Pre-Commit, Staged & Tracked Content Guard
 
 Inspects staged Git index blobs (or explicit files) and fails closed if any
 proprietary asset, ROM, patch, save file, extracted dump, archive, unexpected
@@ -399,11 +399,35 @@ def check_path_policy(rel_path: str) -> list[dict[str, str]]:
     return violations
 
 
+# Required repository protection files verified in --tracked mode.
+REQUIRED_PROTECTION_FILES: tuple[str, ...] = (
+    ".gitignore",
+    ".gitattributes",
+    ".githooks/pre-commit",
+    "tools/check_staged.py",
+    "tools/install_hooks.py",
+)
+
+LF_REQUIRED_EXTENSIONS: frozenset[str] = frozenset(
+    {".sh", ".py", ".md", ".json", ".yml", ".yaml"}
+)
+LF_REQUIRED_NAMES: frozenset[str] = frozenset(
+    {".gitignore", ".gitattributes", ".editorconfig", "license"}
+)
+
+
 def _requires_lf(rel_path: str) -> bool:
     posix = PurePosixPath(rel_path)
-    if posix.suffix.lower() == ".sh":
+    if posix.suffix.lower() in LF_REQUIRED_EXTENSIONS:
+        return True
+    if posix.name.lower() in LF_REQUIRED_NAMES:
         return True
     return len(posix.parts) >= 2 and posix.parts[0] == ".githooks"
+
+
+def _requires_executable(rel_path: str) -> bool:
+    posix = PurePosixPath(rel_path)
+    return len(posix.parts) == 2 and posix.parts[0] == ".githooks"
 
 
 def _check_known_hashes(
@@ -480,7 +504,7 @@ def check_content_policy(
             _violation(
                 rel_path,
                 "crlf_line_endings",
-                "shell/hook script must use LF line endings (found CR byte)",
+                "file must use LF line endings per repository policy (found CR byte)",
             )
         )
 
@@ -652,17 +676,39 @@ def _stream_hash_file(path: Path, size: int) -> tuple[str, str | None]:
     return raw_hasher.hexdigest(), (hdr_hasher.hexdigest() if hdr_hasher is not None else None)
 
 
-def inspect_staged(
-    repo_root: Path,
+def _list_tracked_entries(repo_root: Path) -> dict[str, tuple[str, str]]:
+    """Return mapping path -> (mode, oid) for every tracked entry in the Git index."""
+    proc = _run_git(repo_root, ["ls-files", "--stage", "-z"])
+    if proc.returncode != 0:
+        err = proc.stderr.decode("utf-8", errors="replace").strip()
+        raise RuntimeError(f"Failed to list tracked files: {err}")
+    entries: dict[str, tuple[str, str]] = {}
+    for record in proc.stdout.split(b"\x00"):
+        if not record:
+            continue
+        meta, sep, raw_path = record.partition(b"\t")
+        if not sep:
+            continue
+        parts = meta.decode("ascii", errors="replace").split()
+        if len(parts) < 3:
+            continue
+        mode, oid = parts[0], parts[1]
+        rel_path = raw_path.decode("utf-8", errors="surrogateescape")
+        entries[rel_path] = (mode, oid)
+    return entries
+
+
+def _inspect_index_entries(
+    resolved_root: Path,
+    paths: list[str],
+    entries: dict[str, tuple[str, str]],
     *,
-    max_file_bytes: int = DEFAULT_MAX_FILE_BYTES,
-    check_gitignore: bool = True,
+    mode_label: str,
+    max_file_bytes: int,
+    check_gitignore: bool,
 ) -> dict[str, object]:
-    """Inspect all staged (non-deleted) entries in the Git repository at repo_root."""
-    resolved_root = _resolve_repo_root(repo_root)
-    paths = _list_staged_paths(resolved_root)
-    entries = _get_index_entries(resolved_root, paths)
     ignored = _get_gitignored_paths(resolved_root, paths) if check_gitignore else set()
+    ignored_rule = "gitignored_file_tracked" if mode_label == "tracked" else "gitignored_file_staged"
 
     violations: list[dict[str, str]] = []
     for rel_path in paths:
@@ -671,14 +717,14 @@ def inspect_staged(
             violations.append(
                 _violation(
                     rel_path,
-                    "gitignored_file_staged",
+                    ignored_rule,
                     "path matches .gitignore (likely added with 'git add -f')",
                 )
             )
         entry = entries.get(rel_path)
         if entry is None:
             violations.append(
-                _violation(rel_path, "missing_index_entry", "could not inspect staged index entry")
+                _violation(rel_path, "missing_index_entry", "could not inspect Git index entry")
             )
             continue
         mode, oid = entry
@@ -700,6 +746,15 @@ def inspect_staged(
                 )
             )
             continue
+        if _requires_executable(rel_path) and mode != "100755":
+            violations.append(
+                _violation(
+                    rel_path,
+                    "hook_not_executable",
+                    f"hook has mode {mode}; expected 100755 "
+                    f"(run 'git update-index --chmod=+x {rel_path}')",
+                )
+            )
 
         size = _get_blob_size(resolved_root, oid)
         if size > max_file_bytes:
@@ -720,13 +775,69 @@ def inspect_staged(
 
     return {
         "schema_version": 1,
-        "mode": "staged",
+        "mode": mode_label,
         "ok": len(violations) == 0,
         "checked_count": len(paths),
         "violation_count": len(violations),
         "violations": violations,
         "error": None,
     }
+
+
+def inspect_staged(
+    repo_root: Path,
+    *,
+    max_file_bytes: int = DEFAULT_MAX_FILE_BYTES,
+    check_gitignore: bool = True,
+) -> dict[str, object]:
+    """Inspect all staged (non-deleted) entries in the Git repository at repo_root."""
+    resolved_root = _resolve_repo_root(repo_root)
+    paths = _list_staged_paths(resolved_root)
+    entries = _get_index_entries(resolved_root, paths)
+    return _inspect_index_entries(
+        resolved_root,
+        paths,
+        entries,
+        mode_label="staged",
+        max_file_bytes=max_file_bytes,
+        check_gitignore=check_gitignore,
+    )
+
+
+def inspect_tracked(
+    repo_root: Path,
+    *,
+    max_file_bytes: int = DEFAULT_MAX_FILE_BYTES,
+    check_gitignore: bool = True,
+    check_required_files: bool = True,
+) -> dict[str, object]:
+    """Inspect all tracked entries in the Git index at repo_root (for CI/full audits)."""
+    resolved_root = _resolve_repo_root(repo_root)
+    entries = _list_tracked_entries(resolved_root)
+    paths = sorted(entries)
+    report = _inspect_index_entries(
+        resolved_root,
+        paths,
+        entries,
+        mode_label="tracked",
+        max_file_bytes=max_file_bytes,
+        check_gitignore=check_gitignore,
+    )
+    if check_required_files:
+        violations = report["violations"]
+        assert isinstance(violations, list)
+        for req in REQUIRED_PROTECTION_FILES:
+            if req not in entries:
+                violations.append(
+                    _violation(
+                        req,
+                        "missing_protection_file",
+                        "required repository protection file is missing from the Git index",
+                    )
+                )
+        report["violation_count"] = len(violations)
+        report["ok"] = len(violations) == 0
+    return report
 
 
 def inspect_files(
@@ -792,17 +903,23 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Block proprietary assets, binaries, secrets, and unsafe files before commit."
     )
-    parser.add_argument(
+    mode_group = parser.add_mutually_exclusive_group()
+    mode_group.add_argument(
         "--staged",
         action="store_true",
-        help="Inspect staged Git index entries (default when --files is omitted).",
+        help="Inspect staged Git index entries (default when --tracked/--files are omitted).",
     )
-    parser.add_argument(
+    mode_group.add_argument(
+        "--tracked",
+        action="store_true",
+        help="Inspect all tracked Git index entries (plus required protection files and hook modes).",
+    )
+    mode_group.add_argument(
         "--files",
         nargs="+",
         type=Path,
         default=None,
-        help="Inspect explicit file paths instead of the Git staging area.",
+        help="Inspect explicit file paths instead of the Git index.",
     )
     parser.add_argument(
         "--repo-root",
@@ -819,7 +936,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--no-gitignore-check",
         action="store_true",
-        help="Skip git check-ignore validation on staged paths.",
+        help="Skip git check-ignore validation on staged/tracked paths.",
+    )
+    parser.add_argument(
+        "--no-required-files",
+        action="store_true",
+        help="In --tracked mode, skip verifying that core repository protection files are tracked.",
     )
     parser.add_argument(
         "--json",
@@ -831,12 +953,20 @@ def main(argv: list[str] | None = None) -> int:
     if args.max_file_bytes <= 0:
         parser.error("--max-file-bytes must be a positive integer.")
 
+    mode_name = "files" if args.files is not None else ("tracked" if args.tracked else "staged")
     try:
         if args.files is not None:
             report = inspect_files(
                 args.files,
                 base_dir=args.repo_root,
                 max_file_bytes=args.max_file_bytes,
+            )
+        elif args.tracked:
+            report = inspect_tracked(
+                args.repo_root,
+                max_file_bytes=args.max_file_bytes,
+                check_gitignore=not args.no_gitignore_check,
+                check_required_files=not args.no_required_files,
             )
         else:
             report = inspect_staged(
@@ -847,7 +977,7 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, RuntimeError, ValueError) as exc:
         err_report = {
             "schema_version": 1,
-            "mode": "files" if args.files is not None else "staged",
+            "mode": mode_name,
             "ok": False,
             "checked_count": 0,
             "violation_count": 0,
@@ -857,26 +987,32 @@ def main(argv: list[str] | None = None) -> int:
         if args.json:
             print(json.dumps(err_report, indent=2))
         else:
-            print(f"[pre-commit] ERROR: {exc}", file=sys.stderr)
+            print(f"[check-staged] ERROR: {exc}", file=sys.stderr)
         return EXIT_ERROR
 
+    prefix = "[pre-commit]" if report["mode"] == "staged" else "[repo-guard]"
     if args.json:
         print(json.dumps(report, indent=2))
     elif report["ok"]:
-        label = "staged file(s)" if report["mode"] == "staged" else "file(s)"
-        print(f"[pre-commit] OK: {report['checked_count']} {label} passed security checks.")
+        label = (
+            "staged file(s)"
+            if report["mode"] == "staged"
+            else ("tracked file(s)" if report["mode"] == "tracked" else "file(s)")
+        )
+        print(f"{prefix} OK: {report['checked_count']} {label} passed security checks.")
     else:
         print(
-            f"[pre-commit] BLOCKED: {report['violation_count']} violation(s) found:",
+            f"{prefix} BLOCKED: {report['violation_count']} violation(s) found:",
             file=sys.stderr,
         )
         for item in report["violations"]:  # type: ignore[union-attr]
             print(f"  - [{item['rule']}] {item['path']}: {item['detail']}", file=sys.stderr)
-        print(
-            "[pre-commit] Remove the flagged files with 'git restore --staged <path>' "
-            "before retrying. Do not bypass with --no-verify.",
-            file=sys.stderr,
-        )
+        if report["mode"] == "staged":
+            print(
+                "[pre-commit] Remove the flagged files with 'git restore --staged <path>' "
+                "before retrying. Do not bypass with --no-verify.",
+                file=sys.stderr,
+            )
 
     return EXIT_OK if report["ok"] else EXIT_VIOLATION
 

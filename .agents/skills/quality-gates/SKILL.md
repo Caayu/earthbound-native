@@ -27,23 +27,24 @@ Follow testing and evidence rules in [AGENTS.md](../../../AGENTS.md) and
 2. **Run security and content guards:**
    - Inspect staged changes: `python tools/check_staged.py --staged --json`
      (exit `0`, `violation_count: 0`).
-   - Inspect tracked repository files:
-     `$tracked = git ls-files; python tools/check_staged.py --files @tracked --repo-root . --json`
-     (or `python tools/check_staged.py --tracked --repo-root . --json` once
-     available).
-3. **Run automated test suites:**
+   - Inspect tracked repository index (including `100755` hook mode, LF line
+     endings, `.gitignore` rules, symlinks, submodules, and required protection
+     files): `python tools/check_staged.py --tracked --repo-root . --json`
+     (exit `0`, `violation_count: 0`).
+3. **Run documentation and skills validators:**
+   - Execute `python tools/check_docs_links.py --repo-root .` (exit `0`).
+   - Execute `python tools/check_skills.py --repo-root .` (exit `0`).
+4. **Run automated test suites:**
    - Execute `python -m unittest discover -s tests -v` (exit `0`).
    - Keep all automated fixtures synthetic and created inside temporary
      directories; never touch a local ROM in tests.
-4. **Check documentation and metadata integrity:**
-   - Verify relative Markdown links across tracked `.md` files resolve cleanly
-     with zero broken targets.
+5. **Check ROM isolation (at milestone closeout when a local ROM exists):**
    - Verify `.githooks/pre-commit` keeps mode `100755` and LF line endings via
      `git ls-files -s` and `git ls-files --eol`.
-   - When a local ROM exists and a milestone closes, verify it remains
-     untracked, git-ignored (`git check-ignore -v`), and unmodified (size and
-     timestamp unchanged); optional read-only `python tools/verify_rom.py`.
-5. **Re-run after the last edit and log evidence:**
+   - Confirm the local ROM remains untracked, git-ignored
+     (`git check-ignore -v`), and unmodified (size and timestamp unchanged);
+     optional read-only `python tools/verify_rom.py`.
+6. **Re-run after the last edit and log evidence:**
    - Never rely on stale test runs from before the final edit.
    - For milestone closeout, record exact commands, exit codes, durations, test
      counts, and commit hashes in `docs/testing/evidence-<milestone>.md`.
