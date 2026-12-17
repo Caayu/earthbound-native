@@ -4,6 +4,7 @@ add_executable(ebn_unit_tests
     test_coordinates.cpp
     test_cpu.cpp
     test_demo_scene.cpp
+    test_snes.cpp
     test_timing.cpp
     test_viewport.cpp
 )
@@ -16,6 +17,7 @@ target_link_libraries(ebn_unit_tests
     PRIVATE
         ebn_core
         ebn_presentation
+        ebn_snes
         Catch2::Catch2WithMain
 )
 

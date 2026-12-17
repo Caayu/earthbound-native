@@ -9,7 +9,7 @@ using Nanoseconds = std::int64_t;
 using Argb32 = std::uint32_t;
 
 inline constexpr std::string_view kAppName = "EarthBound Native";
-inline constexpr std::string_view kAppVersion = "0.2.0";
+inline constexpr std::string_view kAppVersion = "0.3.0";
 
 inline constexpr std::int32_t kFramebufferWidth = 256;
 inline constexpr std::int32_t kFramebufferHeight = 224;

@@ -1,11 +1,12 @@
 # Project Status
 
-**2026-12-17** — v0.3.0 SNES Runtime Integration, based on `1840c8b`.
+**2026-12-17** — v0.3.0 SNES Runtime Integration on local `main`, based on `1840c8b`.
 See [ADR-0008](decisions/ADR-0008-snes-runtime.md).
 
 | Block | Scope | Verification / commit |
 | --- | --- | --- |
-| 0 | Baseline and core selection | v0.2.0 Windows rerun, 32 Python, 24/24 Debug and Release. [License audit](audit/2026-12-17-snes-cores.md). |
+| 0 | Baseline and core selection | v0.2.0 Windows rerun, 32 Python, 24/24 Debug and Release. [License audit](audit/2026-12-17-snes-cores.md). `8c59fc7` |
+| 1 | Interpreter, cartridge, PPU, SPC port upload, joypad and regional timing | 28/28 Windows Debug including four SNES cases. |
 
 ## Resume
 

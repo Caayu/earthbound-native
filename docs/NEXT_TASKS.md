@@ -11,7 +11,7 @@
 - [x] Verify upstream licenses and pin the selected core. Compare
   `git show HEAD:LICENSE.txt` at the [audited revision](audit/2026-12-17-snes-cores.md)
   with the MIT notice and verify the archive SHA-256.
-- [ ] Run `powershell -File tools/build_win64.ps1 -Config Debug -WarningsAsErrors -Test`.
+- [x] Run `powershell -File tools/build_win64.ps1 -Config Debug -WarningsAsErrors -Test`.
   Expect green CTest coverage of original homebrew, cartridge validation,
   CPU, PPU, joypad and timing.
 - [ ] Run `powershell -File tools/build_win64.ps1 -Config Release -WarningsAsErrors -Test -Stage -StageDir dist/v0.3.0-win64`.

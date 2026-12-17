@@ -1,4 +1,5 @@
 add_subdirectory(core)
 add_subdirectory(presentation)
+add_subdirectory(snes)
 add_subdirectory(platform)
 add_subdirectory(app)

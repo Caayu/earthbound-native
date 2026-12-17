@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.22)
 
 project(earthbound-native
-    VERSION 0.2.0
-    DESCRIPTION "Clean-room native runtime and pixel-art presentation prototype for EarthBound"
+    VERSION 0.3.0
+    DESCRIPTION "SNES compatibility runtime with Classic presentation"
     LANGUAGES C CXX
 )
 
