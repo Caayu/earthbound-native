@@ -1,0 +1,5 @@
+D0 02       ; BNE $8004, skip load when Z is clear
+A9 80       ; LDA #$80
+CA          ; DEX
+9D 00 FF    ; STA $FF00,X
+DB          ; STP

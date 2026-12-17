@@ -2,10 +2,15 @@ include(Catch)
 
 add_executable(ebn_unit_tests
     test_coordinates.cpp
+    test_cpu.cpp
     test_demo_scene.cpp
     test_timing.cpp
     test_viewport.cpp
 )
+
+ebn_translate(ebn_unit_tests add.txt)
+ebn_translate(ebn_unit_tests branch.txt)
+ebn_translate(ebn_unit_tests spin.txt)
 
 target_link_libraries(ebn_unit_tests
     PRIVATE

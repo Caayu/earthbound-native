@@ -5,7 +5,7 @@
 - [x] Decode and emit C++ for synthetic programs. Run
   `python -m unittest discover -s tests -p test_translate.py -v` and expect
   correct widths, signed targets and diagnostics for malformed programs.
-- [ ] Compile and execute generated programs. Run
+- [x] Compile and execute generated programs. Run
   `./tools/build_win64.ps1 -Config Debug -WarningsAsErrors -Test` and repeat
   with Release. Expect all CTest cases to pass including CPU, RAM, flags,
   loop limits and reference comparisons.

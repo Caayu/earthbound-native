@@ -1,0 +1,2 @@
+6D FF FF    ; ADC $FFFF, using the initial A and carry
+DB          ; STP
