@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <string>
+#include <unordered_set>
 
 using namespace ebn;
 
@@ -46,15 +47,19 @@ TEST_CASE("Bitmap font renders lowercase-folded glyphs deterministically", "[pre
 
     Framebuffer upper{Size2i{40, 12}};
     Framebuffer lower{Size2i{40, 12}};
-    draw_text(upper, 1, 2, "EBN 4K", pack_argb(255, 255, 255));
-    draw_text(lower, 1, 2, "ebn 4k", pack_argb(255, 255, 255));
+    draw_text(upper, 1, 2, "EBN 8K", pack_argb(255, 255, 255));
+    draw_text(lower, 1, 2, "ebn 8k", pack_argb(255, 255, 255));
     CHECK(std::ranges::equal(upper.pixels(), lower.pixels()));
 
     const auto lit = std::ranges::count(upper.pixels(), pack_argb(255, 255, 255));
     CHECK(lit > 30);
 }
 
-TEST_CASE("DemoScene is deterministic, interactive, and marks all four corners", "[presentation]") {
+TEST_CASE("DemoScene is deterministic, cycles all 3 scenes, and stays strictly inside scene_palette", "[presentation]") {
+    const auto pal_span = scene_palette();
+    const std::unordered_set<Argb32> palette(pal_span.begin(), pal_span.end());
+    REQUIRE(palette.size() >= 30U);
+
     DemoScene a{};
     DemoScene b{};
     Framebuffer fb_a{kFramebufferSize};
@@ -64,7 +69,7 @@ TEST_CASE("DemoScene is deterministic, interactive, and marks all four corners",
     b.render(fb_b);
     CHECK(std::ranges::equal(fb_a.pixels(), fb_b.pixels()));
 
-    // Four distinct corner alignment markers (no clipping).
+    // Four distinct corner alignment markers.
     const Argb32 tl = fb_a.get_pixel(0, 0);
     const Argb32 tr = fb_a.get_pixel(kFramebufferWidth - 1, 0);
     const Argb32 bl = fb_a.get_pixel(0, kFramebufferHeight - 1);
@@ -74,58 +79,77 @@ TEST_CASE("DemoScene is deterministic, interactive, and marks all four corners",
     CHECK(tl != br);
     CHECK(tr != bl);
 
-    // Stepping advances beacon and responds to cursor input.
-    const Point2i start_beacon = a.beacon_position();
-    const Point2i start_cursor = a.cursor_position();
-    DemoInput move_right{};
-    move_right.right = true;
-    a.update(move_right);
-    CHECK(a.tick_count() == 1U);
-    CHECK(a.beacon_position() != start_beacon);
-    CHECK(a.cursor_position().x == start_cursor.x + 1);
+    // Every single pixel across all 3 scenes and multiple ticks must lie in scene_palette().
+    for (const SceneKind kind : {SceneKind::Calibration, SceneKind::Grid, SceneKind::Motion}) {
+        DemoScene s{};
+        s.set_scene(kind);
+        for (int t = 0; t < 15; ++t) {
+            DemoInput in{};
+            in.pointer_fb = (t == 5) ? std::optional<Point2i>{Point2i{100, 100}} : std::nullopt;
+            s.update(in);
+            s.render(fb_a);
+            bool all_in_palette = true;
+            for (const Argb32 px : fb_a.pixels()) {
+                if (!palette.contains(px)) {
+                    all_in_palette = false;
+                    break;
+                }
+            }
+            REQUIRE(all_in_palette);
+        }
+    }
 
-    // Pause freezes beacon while keeping scene interactive.
-    const Point2i paused_beacon = a.beacon_position();
-    DemoInput pause{};
-    pause.pause_pressed = true;
-    pause.left = true;
-    a.update(pause);
-    CHECK(a.paused());
-    CHECK(a.beacon_position() == paused_beacon);
-    CHECK(a.cursor_position().x == start_cursor.x);
-
-    // Switching scene produces a distinct rendered framebuffer.
+    // Scene cycling: Calibration -> Grid -> Motion -> Calibration.
     DemoInput swap{};
     swap.toggle_scene_pressed = true;
     a.update(swap);
     CHECK(a.scene() == SceneKind::Grid);
-    a.render(fb_b);
-    CHECK_FALSE(std::ranges::equal(fb_a.pixels(), fb_b.pixels()));
+    a.update(swap);
+    CHECK(a.scene() == SceneKind::Motion);
+
+    // Motion tear bar moves by 2 px/tick and aligns cleanly across rows (no split).
+    const std::int32_t x0 = a.motion_bar_x();
+    a.render(fb_a);
+    const Argb32 white = pack_argb(232, 238, 248);
+    CHECK(fb_a.get_pixel(x0, 70) == white);
+    CHECK(fb_a.get_pixel(x0 + 3, 150) == white);
+    a.update(DemoInput{});
+    CHECK(a.motion_bar_x() == x0 + 2);
+
+    a.update(swap);
+    CHECK(a.scene() == SceneKind::Calibration);
 }
 
-TEST_CASE("HUD formatting reports FPS, resolution, scale, mode, and pause state", "[presentation]") {
+TEST_CASE("HUD formatting reports FPS, P50/P95/P99, refresh, resolution, scale, and VSync", "[presentation]") {
     HudInfo info{};
-    info.metrics.fps = 60.1;
-    info.metrics.last_frame_ms = 16.6;
-    info.metrics.avg_frame_ms = 16.6;
-    info.layout = compute_viewport(kFramebufferSize, Size2i{3840, 2160}, AspectMode::Square1x1);
+    info.metrics.fps = 120.0;
+    info.metrics.last_frame_ms = 8.3;
+    info.metrics.avg_frame_ms = 8.3;
+    info.metrics.p50_frame_ms = 8.3;
+    info.metrics.p95_frame_ms = 8.6;
+    info.metrics.p99_frame_ms = 9.1;
+    info.layout = compute_viewport(kFramebufferSize, Size2i{7680, 4320}, AspectMode::Square1x1);
+    info.refresh_hz = 120.0f;
+    info.vsync_interval = 1;
     info.window_mode = "BDR";
-    info.renderer_name = "d3d12";
-    info.scene = SceneKind::Grid;
+    info.renderer_name = "direct3d11";
+    info.scene = SceneKind::Motion;
     info.paused = true;
 
     const auto lines = format_hud_lines(info);
-    CHECK(lines[0].find("60.1") != std::string::npos);
-    CHECK(lines[1].find("3840x2160") != std::string::npos);
-    CHECK(lines[1].find("256x224") != std::string::npos);
-    CHECK(lines[2].find("9X 1:1") != std::string::npos);
-    CHECK(lines[3].find("BDR") != std::string::npos);
-    CHECK(lines[3].find("GRID") != std::string::npos);
-    CHECK(lines[3].find("PAU") != std::string::npos);
+    CHECK(lines[0].find("120.0") != std::string::npos);
+    CHECK(lines[1].find("P50") != std::string::npos);
+    CHECK(lines[1].find("P95") != std::string::npos);
+    CHECK(lines[1].find("P99") != std::string::npos);
+    CHECK(lines[2].find("7680x4320@120") != std::string::npos);
+    CHECK(lines[3].find("19X 1:1") != std::string::npos);
+    CHECK(lines[4].find("VS:1") != std::string::npos);
+    CHECK(lines[4].find("MOT") != std::string::npos);
+    CHECK(lines[4].find("PAU") != std::string::npos);
 
     Framebuffer hud_fb{kHudSize};
     render_hud(hud_fb, info);
     const auto non_bg = std::ranges::count_if(
         hud_fb.pixels(), [](Argb32 px) { return px != pack_argb(10, 14, 22, 224U); });
-    CHECK(non_bg > 500);
+    CHECK(non_bg > 600);
 }

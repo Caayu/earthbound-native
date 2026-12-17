@@ -26,13 +26,18 @@ exit criteria to be verified with recorded evidence and explicit user approval.
   - Workspace Agent Skills infrastructure under `.agents/skills/` implementing the 4 skills needed for `v0.1.0-B` and scheduling the remaining 7 below.
 - **Non-goals:** No C++ build skeleton or renderer yet, no ROM extraction, no third-party code incorporation, no unapproved `git push` or merge.
 
-## `v0.1.0-C` — Native Runtime Foundation *(Completed locally — 2026-12-17, awaiting push/merge)*
+## `v0.1.0-C` — Native Runtime Foundation *(Completed — 2026-12-17, PR #2 `ffd4bd3`)*
 
-- **Goal:** Stand up the minimal native window/host shell and classic pixel-art presentation pipeline strictly implementing [ADR-0002](decisions/ADR-0002-initial-graphics-direction.md).
+- **Goal:** Stand up the minimal native window/host shell and classic pixel-art presentation pipeline strictly implementing [ADR-0002](decisions/ADR-0002-initial-graphics-direction.md), plus multi-agent interoperability ([ADR-0006](decisions/ADR-0006-multi-agent-interoperability.md)).
 - **Deliverables:**
-  - Build skeleton and window/swapchain scaffold.
-  - Integer scaling, nearest-neighbor sampling, optional aspect-ratio correction, 4K output capability, and consistent frame pacing.
-  - Verified strictly with original or properly licensed synthetic test patterns (no proprietary assets).
+  - ISO C++20 / CMake 3.22+ / Ninja / pinned `vcpkg` manifest (`SDL3` `3.4.16#1`, `Catch2` `3.16.0`, [ADR-0005](decisions/ADR-0005-native-dependencies-and-vcpkg-baseline.md)).
+  - Acyclic `core`, `presentation`, `platform`, and `app` modules, `256x224` framebuffer, nearest-neighbor integer scaling (up to 4K `9x`), optional `8:7` PAR, fullscreen/borderless modes, diagnostic HUD, `Catch2` tests, and Windows/Linux/macOS CI.
+  - Multi-agent interoperability for Gemini / Antigravity CLI, Claude Code, and OpenAI Codex (`.claude/skills/` deterministic adapter sync, `docs/HANDOFF.md`, safe configs).
+
+## `v0.1.0-D` — Classic Rendering Validation *(Completed — 2026-12-17, [PR #3](https://github.com/Caayu/earthbound-native/pull/3))*
+
+- [v0.1.0 validation](testing/evidence-v0.1.0-D.md) covers procedural scenes from 1080p through 8K offscreen, 8:7 PAR, VSync and frame time percentiles. [BUG-015](BUG_REGISTRY.md#bug-015) tracks 75 Hz pacing.
+- **Non-goals:** No lighting, no generative filters, no CRT/scanline/bloom post-processing, no speculative engine abstractions, no ROM assets.
 
 ## `v0.2.0+` — Core Engine, Audio, Save & Asset Loader *(Future)*
 
@@ -59,5 +64,5 @@ workflows.
 | `pixel-rendering` | Implemented | `v0.1.0-C` | Classic pixel-art presentation per [ADR-0002](decisions/ADR-0002-initial-graphics-direction.md) (integer scaling, nearest-neighbor sampling, optional PAR/DAR correction, 4K output) tested strictly with synthetic/original patterns. |
 | `platform-portability` | Implemented | `v0.1.0-C` | Native OS/window/HiDPI/fullscreen/UTF-8 path/monotonic timing portability across Windows, Linux, and macOS. (Repo-level LF and `.gitignore` rules are handled by `quality-gates`.) |
 | `release-engineering` | Implemented | `v0.1.0-C` | Reproducible git-ignored staging, third-party notice bundling, SHA-256 checksums, release notes cut from `CHANGELOG.md`, and authorized tagging. |
-| `performance-engineering` | Planned | `v0.2.0+` | Frame-pacing telemetry, reproducible profiling, memory/allocation budgets, and regression benchmarks once a live native executable and workload exist. |
-| `fidelity-testing` | Planned | `v0.2.0+` | User-supplied local ROM validation and differential/golden-trace verification against reference behavior once the asset loader and core execution layer exist. |
+| `performance-engineering` | Implemented | `v0.1.0-D` | Frame-pacing telemetry (P50/P95/P99, jitter), VSync pacing across refresh rates, reproducible benchmarks, and hot-path allocation hygiene. |
+| `fidelity-testing` | Implemented | `v0.1.0-D` | Pixel-exact Classic rendering checks (1080p–8K, `8:7` PAR, zero blur/shimmer/tear, deterministic hashes) and future differential verification. |

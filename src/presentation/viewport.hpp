@@ -58,4 +58,7 @@ struct ViewportLayout {
     Point2i fb_pos,
     const ViewportLayout& layout) noexcept;
 
+// Returns relative DAR error |actual - ideal| / ideal (0.0 for empty/invalid layouts).
+[[nodiscard]] double aspect_ratio_error(const ViewportLayout& layout) noexcept;
+
 }  // namespace ebn

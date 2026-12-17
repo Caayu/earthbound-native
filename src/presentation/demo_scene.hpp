@@ -8,17 +8,19 @@
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 
 namespace ebn {
 
 inline constexpr std::int32_t kHudWidth = 248;
-inline constexpr std::int32_t kHudHeight = 52;
+inline constexpr std::int32_t kHudHeight = 61;
 inline constexpr Size2i kHudSize{kHudWidth, kHudHeight};
 
 enum class SceneKind : std::uint8_t {
     Calibration,
     Grid,
+    Motion,
 };
 
 [[nodiscard]] constexpr const char* scene_kind_label(SceneKind kind) noexcept {
@@ -27,6 +29,8 @@ enum class SceneKind : std::uint8_t {
             return "CAL";
         case SceneKind::Grid:
             return "GRID";
+        case SceneKind::Motion:
+            return "MOT";
     }
     return "CAL";
 }
@@ -57,16 +61,18 @@ public:
     [[nodiscard]] bool paused() const noexcept { return paused_; }
     [[nodiscard]] Point2i cursor_position() const noexcept { return cursor_; }
     [[nodiscard]] Point2i beacon_position() const noexcept { return beacon_; }
+    [[nodiscard]] std::int32_t motion_bar_x() const noexcept;
     [[nodiscard]] std::uint64_t tick_count() const noexcept { return tick_count_; }
 
 private:
     void render_calibration(Framebuffer& fb) const noexcept;
     void render_grid(Framebuffer& fb) const noexcept;
+    void render_motion(Framebuffer& fb) const noexcept;
 
     SceneKind scene_{SceneKind::Calibration};
     bool paused_{false};
     std::uint64_t tick_count_{0};
-    Point2i cursor_{128, 112};
+    Point2i cursor_{128, 106};
     Point2i beacon_{92, 92};
     std::int32_t beacon_vx_{1};
     std::int32_t beacon_vy_{1};
@@ -74,16 +80,21 @@ private:
     std::optional<Point2i> pointer_fb_{};
 };
 
+// Complete discrete ARGB8888 palette emitted across all procedural demo scenes.
+[[nodiscard]] std::span<const Argb32> scene_palette() noexcept;
+
 struct HudInfo {
     MetricsSnapshot metrics{};
     ViewportLayout layout{};
+    float refresh_hz{0.0f};
+    int vsync_interval{1};
     const char* window_mode{"WIN"};
     const char* renderer_name{"N/A"};
     SceneKind scene{SceneKind::Calibration};
     bool paused{false};
 };
 
-[[nodiscard]] std::array<std::string, 5> format_hud_lines(const HudInfo& info);
+[[nodiscard]] std::array<std::string, 6> format_hud_lines(const HudInfo& info);
 void render_hud(Framebuffer& hud_fb, const HudInfo& info);
 
 }  // namespace ebn

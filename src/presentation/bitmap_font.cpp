@@ -68,6 +68,7 @@ constexpr Glyph lookup_glyph(char raw) noexcept {
         case ']': return {0b01110, 0b00010, 0b00010, 0b00010, 0b00010, 0b00010, 0b01110};
         case '!': return {0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b00000, 0b00100};
         case '?': return {0b01110, 0b10001, 0b00010, 0b00100, 0b00100, 0b00000, 0b00100};
+        case '@': return {0b01110, 0b10001, 0b10111, 0b10101, 0b10110, 0b10000, 0b01110};
         default:  return {0b11111, 0b10001, 0b10101, 0b10001, 0b10101, 0b10001, 0b11111};
     }
 }

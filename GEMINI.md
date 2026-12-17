@@ -41,8 +41,10 @@ for cross-agent interoperability with Claude Code and Codex).
 | `pixel-rendering` | Editing `src/presentation/`, integer scaling, nearest-neighbor sampling, PAR/DAR, 4K viewport, procedural demo, or HUD | [SKILL.md](.agents/skills/pixel-rendering/SKILL.md) |
 | `platform-portability` | Editing `src/platform/`, window lifecycle, HiDPI, fullscreen modes, monotonic timing, or cross-platform contracts | [SKILL.md](.agents/skills/platform-portability/SKILL.md) |
 | `release-engineering` | Staging local/release bundles under `dist/`, bundling notices, generating `SHA256SUMS.txt`, or cutting releases | [SKILL.md](.agents/skills/release-engineering/SKILL.md) |
+| `performance-engineering` | Measuring P50/P95/P99 frametimes, jitter, VSync pacing across refresh rates, or hot-path allocation hygiene | [SKILL.md](.agents/skills/performance-engineering/SKILL.md) |
+| `fidelity-testing` | Validating integer scaling (1080p–8K), 8:7 PAR, zero blur/shimmer/tear, deterministic hashes, or future differential tests | [SKILL.md](.agents/skills/fidelity-testing/SKILL.md) |
 
-Deferred skills (`performance-engineering`, `fidelity-testing`) are registered in
+All 11 planned workspace skills are active; see
 [docs/ROADMAP.md](docs/ROADMAP.md#agent-skills-roadmap).
 
 ## Environment Notes

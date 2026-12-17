@@ -7,12 +7,17 @@
 
 #include <charconv>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <filesystem>
+#include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <thread>
 
 namespace {
@@ -22,38 +27,53 @@ struct AppOptions {
     ebn::AspectMode aspect{ebn::AspectMode::Square1x1};
     ebn::SceneKind scene{ebn::SceneKind::Calibration};
     bool show_hud{true};
+    bool explicit_size{false};
+    bool explicit_warmup{false};
+    std::uint64_t warmup_frames{0};
     std::uint64_t max_frames{0};
+    std::optional<std::uint64_t> deterministic_ticks{};
+    std::optional<ebn::Size2i> offscreen_size{};
     std::optional<std::filesystem::path> capture_bmp{};
+    std::optional<std::filesystem::path> benchmark_json{};
+    bool show_info_json{false};
     bool show_help{false};
     bool show_version{false};
 };
 
 void print_help() {
     std::cout
-        << ebn::kAppName << ' ' << ebn::kAppVersion << " - Native Runtime Prototype\n"
+        << ebn::kAppName << ' ' << ebn::kAppVersion << " - Classic Pixel-Art Runtime\n"
         << "\n"
         << "Usage: earthbound-native [options]\n"
         << "\n"
         << "Options:\n"
-        << "  --width <px>              Initial logical window width (default: 1280)\n"
-        << "  --height <px>             Initial logical window height (default: 720)\n"
+        << "  --width <px>              Initial window / fullscreen width (default: 1280)\n"
+        << "  --height <px>             Initial window / fullscreen height (default: 720)\n"
         << "  --mode <name>             windowed | borderless | fullscreen (default: windowed)\n"
+        << "  --refresh-hz <hz>         Target refresh rate for fullscreen mode (0 = desktop)\n"
         << "  --aspect <name>           square | 8:7 (default: square)\n"
-        << "  --scene <name>            calibration | grid (default: calibration)\n"
+        << "  --scene <name>            calibration | grid | motion (default: calibration)\n"
         << "  --hud / --no-hud          Show or hide diagnostic overlay (default: on)\n"
-        << "  --vsync / --no-vsync      Enable or disable VSync (default: on)\n"
+        << "  --vsync / --no-vsync      Enable (1) or disable (0) VSync (default: 1)\n"
+        << "  --vsync-interval <n>      VSync interval: -1 (adaptive), 0 (off), 1, or 2\n"
+        << "  --warmup-frames <n>       Positive frames skipped before recording benchmark\n"
         << "  --max-frames <n>          Exit cleanly after presenting n frames\n"
-        << "  --capture-bmp <path>      Save presented frame as BMP (on final or first frame)\n"
+        << "  --deterministic-ticks <n> Advance scene exactly n ticks and freeze for capture\n"
+        << "  --offscreen-size <WxH>    Render single GPU offscreen target (e.g. 7680x4320)\n"
+        << "  --capture-bmp <path>      Save presented or offscreen frame as BMP\n"
+        << "  --benchmark-json <path>   Write frametime/percentile telemetry JSON\n"
+        << "  --info-json               Print renderer capabilities as JSON and exit\n"
         << "  --version                 Print version and exit\n"
         << "  -h, --help                Show this help and exit\n"
         << "\n"
         << "Controls:\n"
         << "  WASD / Arrows             Move pixel crosshair\n"
-        << "  Tab                       Switch scene (Calibration / Grid)\n"
+        << "  Tab                       Cycle scene (Calibration / Grid / Motion)\n"
         << "  P / Space                 Pause or resume animation\n"
         << "  R                         Reset demo state\n"
         << "  F1                        Toggle diagnostic HUD overlay\n"
         << "  F2                        Toggle aspect ratio (1:1 / 8:7)\n"
+        << "  F3                        Toggle VSync (1 / 0)\n"
         << "  F10                       Cycle Windowed / Borderless / Fullscreen\n"
         << "  F11                       Toggle Borderless fullscreen\n"
         << "  Alt+Enter                 Toggle Exclusive fullscreen\n"
@@ -74,15 +94,47 @@ bool parse_positive_i32(std::string_view text, std::int32_t& out) {
     return true;
 }
 
-bool parse_positive_u64(std::string_view text, std::uint64_t& out) {
+bool parse_u64(std::string_view text, std::uint64_t& out) {
     std::uint64_t value = 0;
     const char* begin = text.data();
     const char* end = begin + text.size();
     const auto [ptr, ec] = std::from_chars(begin, end, value);
-    if (ec != std::errc{} || ptr != end || value == 0U) {
+    if (ec != std::errc{} || ptr != end) {
         return false;
     }
     out = value;
+    return true;
+}
+
+bool parse_positive_float(std::string_view text, float& out) {
+    if (text.empty()) {
+        return false;
+    }
+    std::string copy{text};
+    char* end = nullptr;
+    const float value = std::strtof(copy.c_str(), &end);
+    if (end != copy.c_str() + copy.size() || !std::isfinite(value) || value < 0.0f) {
+        return false;
+    }
+    out = value;
+    return true;
+}
+
+bool parse_size_wxh(std::string_view text, ebn::Size2i& out) {
+    std::size_t sep = text.find('x');
+    if (sep == std::string_view::npos) {
+        sep = text.find('X');
+    }
+    if (sep == std::string_view::npos) {
+        return false;
+    }
+    std::int32_t w = 0;
+    std::int32_t h = 0;
+    if (!parse_positive_i32(text.substr(0, sep), w) ||
+        !parse_positive_i32(text.substr(sep + 1), h)) {
+        return false;
+    }
+    out = ebn::Size2i{w, h};
     return true;
 }
 
@@ -106,24 +158,47 @@ bool parse_args(int argc, char** argv, AppOptions& opts, std::string& error) {
             opts.show_version = true;
             return true;
         }
-        if (arg == "--hud") {
+        if (arg == "--info-json") {
+            opts.show_info_json = true;
+        } else if (arg == "--hud") {
             opts.show_hud = true;
         } else if (arg == "--no-hud") {
             opts.show_hud = false;
         } else if (arg == "--vsync") {
-            opts.host.vsync = true;
+            opts.host.vsync_interval = 1;
         } else if (arg == "--no-vsync") {
-            opts.host.vsync = false;
+            opts.host.vsync_interval = 0;
+        } else if (arg == "--vsync-interval") {
+            std::string_view val;
+            if (!need_value(val)) {
+                return false;
+            }
+            int parsed = 0;
+            const auto [ptr, ec] = std::from_chars(val.data(), val.data() + val.size(), parsed);
+            if (ec != std::errc{} || ptr != val.data() + val.size() ||
+                (parsed != -1 && parsed != 0 && parsed != 1 && parsed != 2)) {
+                error = "Invalid --vsync-interval (expected -1, 0, 1, or 2).";
+                return false;
+            }
+            opts.host.vsync_interval = parsed;
         } else if (arg == "--width") {
             std::string_view val;
             if (!need_value(val) || !parse_positive_i32(val, opts.host.window_size.width)) {
                 error = "Invalid --width value (expected positive integer).";
                 return false;
             }
+            opts.explicit_size = true;
         } else if (arg == "--height") {
             std::string_view val;
             if (!need_value(val) || !parse_positive_i32(val, opts.host.window_size.height)) {
                 error = "Invalid --height value (expected positive integer).";
+                return false;
+            }
+            opts.explicit_size = true;
+        } else if (arg == "--refresh-hz") {
+            std::string_view val;
+            if (!need_value(val) || !parse_positive_float(val, opts.host.refresh_hz)) {
+                error = "Invalid --refresh-hz value (expected non-negative number).";
                 return false;
             }
         } else if (arg == "--mode") {
@@ -163,16 +238,41 @@ bool parse_args(int argc, char** argv, AppOptions& opts, std::string& error) {
                 opts.scene = ebn::SceneKind::Calibration;
             } else if (val == "grid") {
                 opts.scene = ebn::SceneKind::Grid;
+            } else if (val == "motion") {
+                opts.scene = ebn::SceneKind::Motion;
             } else {
-                error = "Invalid --scene value (expected calibration or grid).";
+                error = "Invalid --scene value (expected calibration, grid, or motion).";
                 return false;
             }
+        } else if (arg == "--warmup-frames") {
+            std::string_view val;
+            if (!need_value(val) || !parse_u64(val, opts.warmup_frames)) {
+                error = "Invalid --warmup-frames value (expected non-negative integer).";
+                return false;
+            }
+            opts.explicit_warmup = true;
         } else if (arg == "--max-frames") {
             std::string_view val;
-            if (!need_value(val) || !parse_positive_u64(val, opts.max_frames)) {
+            if (!need_value(val) || !parse_u64(val, opts.max_frames) || opts.max_frames == 0U) {
                 error = "Invalid --max-frames value (expected positive integer).";
                 return false;
             }
+        } else if (arg == "--deterministic-ticks") {
+            std::string_view val;
+            std::uint64_t ticks = 0;
+            if (!need_value(val) || !parse_u64(val, ticks)) {
+                error = "Invalid --deterministic-ticks value (expected non-negative integer).";
+                return false;
+            }
+            opts.deterministic_ticks = ticks;
+        } else if (arg == "--offscreen-size") {
+            std::string_view val;
+            ebn::Size2i sz{};
+            if (!need_value(val) || !parse_size_wxh(val, sz)) {
+                error = "Invalid --offscreen-size (expected WxH, e.g. 7680x4320).";
+                return false;
+            }
+            opts.offscreen_size = sz;
         } else if (arg == "--capture-bmp") {
             std::string_view val;
             if (!need_value(val) || val.empty()) {
@@ -180,10 +280,28 @@ bool parse_args(int argc, char** argv, AppOptions& opts, std::string& error) {
                 return false;
             }
             opts.capture_bmp = std::filesystem::path(val);
+        } else if (arg == "--benchmark-json") {
+            std::string_view val;
+            if (!need_value(val) || val.empty()) {
+                error = "Invalid --benchmark-json path.";
+                return false;
+            }
+            opts.benchmark_json = std::filesystem::path(val);
         } else {
             error = std::string("Unknown option: ") + std::string(arg);
             return false;
         }
+    }
+
+    if (opts.explicit_size && opts.host.mode == ebn::WindowMode::ExclusiveFullscreen) {
+        opts.host.fullscreen_size = opts.host.window_size;
+    }
+    if (opts.benchmark_json.has_value() && !opts.explicit_warmup) {
+        opts.warmup_frames = 10U;
+    }
+    if (opts.offscreen_size.has_value() && !opts.capture_bmp.has_value()) {
+        error = "--offscreen-size requires --capture-bmp <path>.";
+        return false;
     }
     return true;
 }
@@ -198,6 +316,97 @@ ebn::WindowMode next_window_mode(ebn::WindowMode current) noexcept {
             return ebn::WindowMode::Windowed;
     }
     return ebn::WindowMode::Windowed;
+}
+
+std::string json_escape(std::string_view input) {
+    std::string out;
+    out.reserve(input.size() + 4U);
+    for (char c : input) {
+        switch (c) {
+            case '"': out += "\\\""; break;
+            case '\\': out += "\\\\"; break;
+            case '\n': out += "\\n"; break;
+            case '\r': out += "\\r"; break;
+            case '\t': out += "\\t"; break;
+            default: out.push_back(c); break;
+        }
+    }
+    return out;
+}
+
+bool write_benchmark_json(
+    const std::filesystem::path& path,
+    const ebn::WindowHost& host,
+    const AppOptions& opts,
+    const ebn::ViewportLayout& layout,
+    const ebn::PercentileStats& stats,
+    std::uint64_t warmup_skipped,
+    std::uint64_t frames_presented,
+    std::uint64_t logic_steps_total,
+    std::uint64_t delta_clamped_frames,
+    std::uint64_t steps_clamped_frames,
+    double budget_ms) {
+    std::error_code ec;
+    if (path.has_parent_path()) {
+        std::filesystem::create_directories(path.parent_path(), ec);
+        if (ec) {
+            return false;
+        }
+    }
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    if (!out) {
+        return false;
+    }
+    out << std::fixed << std::setprecision(4)
+        << "{\n"
+        << "  \"schema_version\": 1,\n"
+        << "  \"version\": \"" << json_escape(ebn::kAppVersion) << "\",\n"
+        << "  \"video_driver\": \"" << json_escape(host.video_driver_name()) << "\",\n"
+        << "  \"renderer_name\": \"" << json_escape(host.renderer_name()) << "\",\n"
+        << "  \"nearest_scale_mode_verified\": " << (host.verify_nearest_scale_mode() ? "true" : "false") << ",\n"
+        << "  \"max_texture_size\": " << host.max_texture_size() << ",\n"
+        << "  \"window_mode\": \"" << ebn::window_mode_label(host.window_mode()) << "\",\n"
+        << "  \"offscreen\": " << (opts.offscreen_size.has_value() ? "true" : "false") << ",\n"
+        << "  \"window_width\": " << host.window_size().width << ",\n"
+        << "  \"window_height\": " << host.window_size().height << ",\n"
+        << "  \"output_width\": " << layout.output.width << ",\n"
+        << "  \"output_height\": " << layout.output.height << ",\n"
+        << "  \"requested_refresh_hz\": " << static_cast<double>(opts.host.refresh_hz) << ",\n"
+        << "  \"display_refresh_hz\": " << static_cast<double>(host.display_refresh_hz()) << ",\n"
+        << "  \"requested_vsync\": " << opts.host.vsync_interval << ",\n"
+        << "  \"actual_vsync\": " << host.vsync_interval() << ",\n"
+        << "  \"aspect\": \"" << ebn::aspect_mode_label(layout.aspect) << "\",\n"
+        << "  \"aspect_ratio_error\": " << ebn::aspect_ratio_error(layout) << ",\n"
+        << "  \"scene\": \"" << ebn::scene_kind_label(opts.scene) << "\",\n"
+        << "  \"viewport\": {\n"
+        << "    \"x\": " << layout.dest.x << ",\n"
+        << "    \"y\": " << layout.dest.y << ",\n"
+        << "    \"width\": " << layout.dest.width << ",\n"
+        << "    \"height\": " << layout.dest.height << ",\n"
+        << "    \"scale\": " << layout.scale << ",\n"
+        << "    \"integer_exact\": " << (layout.integer_exact ? "true" : "false") << ",\n"
+        << "    \"downscaled\": " << (layout.downscaled ? "true" : "false") << "\n"
+        << "  },\n"
+        << "  \"frames_presented\": " << frames_presented << ",\n"
+        << "  \"warmup_frames_target\": " << opts.warmup_frames << ",\n"
+        << "  \"warmup_frames_skipped\": " << warmup_skipped << ",\n"
+        << "  \"measured_frames\": " << stats.sample_count << ",\n"
+        << "  \"fps\": " << stats.fps << ",\n"
+        << "  \"avg_ms\": " << stats.avg_ms << ",\n"
+        << "  \"min_ms\": " << stats.min_ms << ",\n"
+        << "  \"p50_ms\": " << stats.p50_ms << ",\n"
+        << "  \"p95_ms\": " << stats.p95_ms << ",\n"
+        << "  \"p99_ms\": " << stats.p99_ms << ",\n"
+        << "  \"max_ms\": " << stats.max_ms << ",\n"
+        << "  \"jitter_p99_p50_ms\": " << stats.jitter_p99_p50_ms << ",\n"
+        << "  \"budget_ms\": " << budget_ms << ",\n"
+        << "  \"spike_threshold_ms\": " << (budget_ms * 1.5) << ",\n"
+        << "  \"over_budget_count\": " << stats.over_budget_count << ",\n"
+        << "  \"logic_steps_total\": " << logic_steps_total << ",\n"
+        << "  \"delta_clamped_frames\": " << delta_clamped_frames << ",\n"
+        << "  \"steps_clamped_frames\": " << steps_clamped_frames << "\n"
+        << "}\n";
+    return out.good();
 }
 
 }  // namespace
@@ -218,6 +427,12 @@ int main(int argc, char** argv) {
         return 0;
     }
 
+    if (opts.offscreen_size.has_value() || opts.show_info_json) {
+        opts.host.start_hidden = true;
+        opts.host.mode = ebn::WindowMode::Windowed;
+        opts.host.window_size = ebn::Size2i{320, 240};
+    }
+
     std::string host_error;
     auto host = ebn::WindowHost::create(opts.host, &host_error);
     if (!host) {
@@ -225,14 +440,78 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    ebn::FrameClock clock{};
-    clock.reset(ebn::WindowHost::monotonic_now_ns());
-    ebn::FrameMetrics metrics{};
+    if (opts.show_info_json) {
+        std::cout << std::fixed << std::setprecision(2)
+                  << "{\n"
+                  << "  \"version\": \"" << json_escape(ebn::kAppVersion) << "\",\n"
+                  << "  \"video_driver\": \"" << json_escape(host->video_driver_name()) << "\",\n"
+                  << "  \"renderer_name\": \"" << json_escape(host->renderer_name()) << "\",\n"
+                  << "  \"max_texture_size\": " << host->max_texture_size() << ",\n"
+                  << "  \"nearest_scale_mode_verified\": "
+                  << (host->verify_nearest_scale_mode() ? "true" : "false") << ",\n"
+                  << "  \"display_refresh_hz\": " << static_cast<double>(host->display_refresh_hz()) << ",\n"
+                  << "  \"actual_vsync\": " << host->vsync_interval() << ",\n"
+                  << "  \"palette_size\": " << ebn::scene_palette().size() << "\n"
+                  << "}\n";
+        return 0;
+    }
 
     ebn::Framebuffer fb{ebn::kFramebufferSize};
     ebn::Framebuffer hud_fb{ebn::kHudSize};
     ebn::DemoScene scene{};
     scene.set_scene(opts.scene);
+
+    if (opts.deterministic_ticks.has_value()) {
+        const ebn::DemoInput empty{};
+        for (std::uint64_t t = 0; t < *opts.deterministic_ticks; ++t) {
+            scene.update(empty);
+        }
+    }
+
+    if (opts.offscreen_size.has_value()) {
+        const ebn::ViewportLayout layout =
+            ebn::compute_viewport(ebn::kFramebufferSize, *opts.offscreen_size, opts.aspect);
+        scene.render(fb);
+        if (opts.show_hud) {
+            ebn::HudInfo hud{};
+            hud.layout = layout;
+            hud.refresh_hz = host->display_refresh_hz();
+            hud.vsync_interval = host->vsync_interval();
+            hud.window_mode = "OFF";
+            hud.renderer_name = host->renderer_name();
+            hud.scene = scene.scene();
+            ebn::render_hud(hud_fb, hud);
+        }
+        const ebn::Nanoseconds t0 = ebn::WindowHost::monotonic_now_ns();
+        std::string err;
+        if (!host->render_offscreen_bmp(
+                *opts.offscreen_size,
+                fb,
+                layout,
+                opts.show_hud ? &hud_fb : nullptr,
+                *opts.capture_bmp,
+                &err)) {
+            std::cerr << "Offscreen render failed: " << err << '\n';
+            return 1;
+        }
+        const ebn::Nanoseconds dt = ebn::WindowHost::monotonic_now_ns() - t0;
+        if (opts.benchmark_json.has_value()) {
+            const ebn::Nanoseconds one[1] = {dt > 0 ? dt : 1};
+            const auto stats = ebn::compute_percentiles(one);
+            (void)write_benchmark_json(
+                *opts.benchmark_json, *host, opts, layout, stats, 0U, 1U, scene.tick_count(), 0U, 0U, 0.0);
+        }
+        return 0;
+    }
+
+    ebn::FrameClock clock{};
+    clock.reset(ebn::WindowHost::monotonic_now_ns());
+    ebn::FrameMetrics metrics{};
+    const std::size_t reserve_n =
+        (opts.benchmark_json.has_value() && opts.max_frames > 0U)
+            ? static_cast<std::size_t>(opts.max_frames)
+            : 0U;
+    ebn::FrameRecorder recorder{opts.warmup_frames, reserve_n};
 
     ebn::AspectMode aspect = opts.aspect;
     bool show_hud = opts.show_hud;
@@ -240,13 +519,26 @@ int main(int argc, char** argv) {
     bool pending_toggle_scene = false;
     bool pending_reset = false;
     bool cli_captured = false;
+    const bool freeze_scene = opts.deterministic_ticks.has_value();
     std::uint64_t frames_presented = 0;
+    std::uint64_t delta_clamped_frames = 0;
+    std::uint64_t steps_clamped_frames = 0;
+    ebn::ViewportLayout last_layout{};
 
     bool running = true;
     while (running) {
         const ebn::Nanoseconds now_ns = ebn::WindowHost::monotonic_now_ns();
         const ebn::FrameTick tick = clock.advance(now_ns);
         metrics.record_frame(tick.raw_delta_ns);
+        if (opts.benchmark_json.has_value()) {
+            recorder.record(tick.raw_delta_ns);
+        }
+        if (tick.delta_clamped) {
+            ++delta_clamped_frames;
+        }
+        if (tick.steps_clamped) {
+            ++steps_clamped_frames;
+        }
 
         const ebn::HostEvents events = host->poll_events();
         if (events.quit_requested) {
@@ -259,6 +551,9 @@ int main(int argc, char** argv) {
             aspect = (aspect == ebn::AspectMode::Square1x1)
                          ? ebn::AspectMode::Par8x7
                          : ebn::AspectMode::Square1x1;
+        }
+        if (events.toggle_vsync) {
+            (void)host->set_vsync_interval(host->vsync_enabled() ? 0 : 1);
         }
         if (events.toggle_borderless) {
             const auto target = (host->window_mode() == ebn::WindowMode::Borderless)
@@ -289,6 +584,7 @@ int main(int argc, char** argv) {
 
         const ebn::ViewportLayout layout =
             ebn::compute_viewport(ebn::kFramebufferSize, host->drawable_size(), aspect);
+        last_layout = layout;
 
         std::optional<ebn::Point2i> pointer_fb{};
         if (const auto logical = host->pointer_logical(); logical.has_value()) {
@@ -297,27 +593,29 @@ int main(int argc, char** argv) {
             pointer_fb = ebn::drawable_to_framebuffer(drawable_pos, layout);
         }
 
-        // Fixed-timestep logical update phase (strictly separated from rendering).
-        for (std::uint32_t step = 0; step < tick.steps; ++step) {
-            ebn::DemoInput step_input = events.demo;
-            step_input.pause_pressed = (step == 0U) && pending_pause;
-            step_input.toggle_scene_pressed = (step == 0U) && pending_toggle_scene;
-            step_input.reset_pressed = (step == 0U) && pending_reset;
-            step_input.pointer_fb = pointer_fb;
-            scene.update(step_input);
-            if (step == 0U) {
-                pending_pause = false;
-                pending_toggle_scene = false;
-                pending_reset = false;
+        if (!freeze_scene) {
+            for (std::uint32_t step = 0; step < tick.steps; ++step) {
+                ebn::DemoInput step_input = events.demo;
+                step_input.pause_pressed = (step == 0U) && pending_pause;
+                step_input.toggle_scene_pressed = (step == 0U) && pending_toggle_scene;
+                step_input.reset_pressed = (step == 0U) && pending_reset;
+                step_input.pointer_fb = pointer_fb;
+                scene.update(step_input);
+                if (step == 0U) {
+                    pending_pause = false;
+                    pending_toggle_scene = false;
+                    pending_reset = false;
+                }
             }
         }
 
-        // Render phase.
         scene.render(fb);
         if (show_hud) {
             ebn::HudInfo hud{};
             hud.metrics = metrics.snapshot();
             hud.layout = layout;
+            hud.refresh_hz = host->display_refresh_hz();
+            hud.vsync_interval = host->vsync_interval();
             hud.window_mode = ebn::window_mode_label(host->window_mode());
             hud.renderer_name = host->renderer_name();
             hud.scene = scene.scene();
@@ -353,8 +651,37 @@ int main(int argc, char** argv) {
         frames_presented = next_frame_index;
         if (opts.max_frames > 0U && frames_presented >= opts.max_frames) {
             running = false;
-        } else if (!host->vsync_enabled()) {
+        } else if (!host->vsync_enabled() && !opts.benchmark_json.has_value()) {
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+    }
+
+    if (opts.benchmark_json.has_value()) {
+        double budget_ms = 0.0;
+        const float hz = host->display_refresh_hz();
+        const int vs = host->vsync_interval();
+        if (hz >= 1.0f && vs > 0) {
+            budget_ms = (1000.0 * static_cast<double>(vs)) / static_cast<double>(hz);
+        }
+        const ebn::Nanoseconds budget_ns =
+            (budget_ms > 0.0)
+                ? static_cast<ebn::Nanoseconds>(
+                      std::llround(budget_ms * 1.5 * static_cast<double>(ebn::kNanosecondsPerMillisecond)))
+                : 0;
+        const auto stats = recorder.summarize(budget_ns);
+        if (!write_benchmark_json(
+                *opts.benchmark_json,
+                *host,
+                opts,
+                last_layout,
+                stats,
+                recorder.warmup_frames_skipped(),
+                frames_presented,
+                clock.total_steps(),
+                delta_clamped_frames,
+                steps_clamped_frames,
+                budget_ms)) {
+            std::cerr << "Warning: failed to write benchmark JSON.\n";
         }
     }
 

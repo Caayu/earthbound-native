@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <limits>
 #include <string>
 #include <system_error>
 #include <utility>
@@ -16,6 +17,9 @@ std::atomic<int> g_sdl_video_refs{0};
 struct WindowDeleter {
     void operator()(SDL_Window* ptr) const noexcept {
         if (ptr != nullptr) {
+            if ((SDL_GetWindowFlags(ptr) & SDL_WINDOW_FULLSCREEN) != 0) {
+                (void)SDL_SetWindowFullscreen(ptr, false);
+            }
             SDL_DestroyWindow(ptr);
         }
     }
@@ -49,6 +53,24 @@ using WindowPtr = std::unique_ptr<SDL_Window, WindowDeleter>;
 using RendererPtr = std::unique_ptr<SDL_Renderer, RendererDeleter>;
 using TexturePtr = std::unique_ptr<SDL_Texture, TextureDeleter>;
 using SurfacePtr = std::unique_ptr<SDL_Surface, SurfaceDeleter>;
+
+class RenderTargetGuard {
+public:
+    explicit RenderTargetGuard(SDL_Renderer* renderer) noexcept
+        : renderer_(renderer), previous_(SDL_GetRenderTarget(renderer)) {}
+    ~RenderTargetGuard() {
+        if (renderer_ != nullptr) {
+            (void)SDL_SetRenderTarget(renderer_, previous_);
+        }
+    }
+
+    RenderTargetGuard(const RenderTargetGuard&) = delete;
+    RenderTargetGuard& operator=(const RenderTargetGuard&) = delete;
+
+private:
+    SDL_Renderer* renderer_{nullptr};
+    SDL_Texture* previous_{nullptr};
+};
 
 class SdlVideoGuard {
 public:
@@ -147,8 +169,11 @@ struct WindowHost::Impl {
     Size2i window_size{};
     Size2i drawable_size{};
     Size2i saved_windowed_size{};
+    Size2i fullscreen_size{};
+    float requested_refresh_hz{0.0f};
     WindowMode mode{WindowMode::Windowed};
-    bool vsync{false};
+    int vsync_interval{0};
+    std::int32_t max_texture_size{0};
 
     bool key_left{false};
     bool key_right{false};
@@ -180,7 +205,62 @@ struct WindowHost::Impl {
         }
     }
 
-    bool save_backbuffer_bmp(const std::filesystem::path& path, std::string* error_out) const {
+    void draw_scene_and_hud(
+        const Framebuffer& fb,
+        const ViewportLayout& layout,
+        const Framebuffer* hud_fb,
+        Size2i target_size) const {
+        if (fb.size() == fb_size && !fb.pixels().empty()) {
+            SDL_UpdateTexture(
+                fb_texture.get(),
+                nullptr,
+                fb.pixels().data(),
+                fb.pitch_bytes());
+        }
+
+        SDL_SetRenderDrawColor(renderer.get(), 6, 8, 12, 255);
+        SDL_RenderClear(renderer.get());
+
+        if (!layout.dest.is_empty()) {
+            const SDL_FRect dst{
+                static_cast<float>(layout.dest.x),
+                static_cast<float>(layout.dest.y),
+                static_cast<float>(layout.dest.width),
+                static_cast<float>(layout.dest.height),
+            };
+            SDL_RenderTexture(renderer.get(), fb_texture.get(), nullptr, &dst);
+        }
+
+        if (hud_fb != nullptr && hud_texture && hud_fb->size() == hud_size) {
+            SDL_UpdateTexture(
+                hud_texture.get(),
+                nullptr,
+                hud_fb->pixels().data(),
+                hud_fb->pitch_bytes());
+
+            std::int32_t hud_scale = std::clamp(target_size.height / 720, 1, 6);
+            while (hud_scale > 1 &&
+                   (hud_size.width * hud_scale + 16 > target_size.width ||
+                    hud_size.height * hud_scale + 16 > target_size.height)) {
+                --hud_scale;
+            }
+            if (layout.dest.x >= hud_size.width + 8) {
+                while (hud_scale > 1 && hud_size.width * hud_scale + 8 * hud_scale > layout.dest.x) {
+                    --hud_scale;
+                }
+            }
+            const std::int32_t margin = 4 * hud_scale;
+            const SDL_FRect hud_dst{
+                static_cast<float>(margin),
+                static_cast<float>(margin),
+                static_cast<float>(hud_size.width * hud_scale),
+                static_cast<float>(hud_size.height * hud_scale),
+            };
+            SDL_RenderTexture(renderer.get(), hud_texture.get(), nullptr, &hud_dst);
+        }
+    }
+
+    bool save_target_bmp(const std::filesystem::path& path, std::string* error_out) const {
         if (!renderer) {
             set_error(error_out, "Renderer is not initialized.");
             return false;
@@ -263,15 +343,20 @@ std::unique_ptr<WindowHost> WindowHost::create(const HostConfig& config, std::st
         impl->renderer_name = rname;
     }
 
-    if (config.vsync && SDL_SetRenderVSync(impl->renderer.get(), 1)) {
-        impl->vsync = true;
-    } else {
-        SDL_SetRenderVSync(impl->renderer.get(), 0);
-        impl->vsync = false;
+    const SDL_PropertiesID props = SDL_GetRendererProperties(impl->renderer.get());
+    if (props != 0) {
+        const Sint64 max_tex =
+            SDL_GetNumberProperty(props, SDL_PROP_RENDERER_MAX_TEXTURE_SIZE_NUMBER, 0);
+        if (max_tex > 0 && max_tex <= std::numeric_limits<std::int32_t>::max()) {
+            impl->max_texture_size = static_cast<std::int32_t>(max_tex);
+        }
     }
 
     impl->fb_size = config.framebuffer_size;
     impl->hud_size = config.hud_size;
+    impl->fullscreen_size = config.fullscreen_size;
+    impl->requested_refresh_hz = config.refresh_hz;
+
     impl->fb_texture = create_streaming_texture(impl->renderer.get(), impl->fb_size, false, error_out);
     if (!impl->fb_texture) {
         return nullptr;
@@ -285,10 +370,30 @@ std::unique_ptr<WindowHost> WindowHost::create(const HostConfig& config, std::st
     impl->refresh_sizes();
 
     std::unique_ptr<WindowHost> host(new WindowHost(std::move(impl)));
+    (void)host->set_vsync_interval(config.vsync_interval);
     if (config.mode != WindowMode::Windowed) {
         (void)host->set_window_mode(config.mode);
     }
     return host;
+}
+
+bool WindowHost::set_vsync_interval(int interval) {
+    if (!impl_ || !impl_->renderer) {
+        return false;
+    }
+    bool ok = SDL_SetRenderVSync(impl_->renderer.get(), interval);
+    if (!ok && interval == SDL_RENDERER_VSYNC_ADAPTIVE) {
+        ok = SDL_SetRenderVSync(impl_->renderer.get(), 1);
+    }
+    int actual = 0;
+    if (SDL_GetRenderVSync(impl_->renderer.get(), &actual)) {
+        impl_->vsync_interval = actual;
+    } else if (ok) {
+        impl_->vsync_interval = interval;
+    } else {
+        impl_->vsync_interval = 0;
+    }
+    return ok && (impl_->vsync_interval == interval);
 }
 
 HostEvents WindowHost::poll_events() {
@@ -311,10 +416,6 @@ HostEvents WindowHost::poll_events() {
             case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
             case SDL_EVENT_WINDOW_MAXIMIZED:
             case SDL_EVENT_WINDOW_RESTORED:
-                impl_->refresh_sizes();
-                out.resized = true;
-                break;
-
             case SDL_EVENT_WINDOW_ENTER_FULLSCREEN:
                 impl_->refresh_sizes();
                 out.resized = true;
@@ -372,6 +473,9 @@ HostEvents WindowHost::poll_events() {
                             break;
                         case SDLK_F2:
                             out.toggle_aspect = true;
+                            break;
+                        case SDLK_F3:
+                            out.toggle_vsync = true;
                             break;
                         case SDLK_F10:
                             out.cycle_mode = true;
@@ -462,10 +566,27 @@ bool WindowHost::set_window_mode(WindowMode mode) {
 
         case WindowMode::ExclusiveFullscreen: {
             const SDL_DisplayID display_id = SDL_GetDisplayForWindow(impl_->window.get());
-            const SDL_DisplayMode* desktop_mode =
-                (display_id != 0) ? SDL_GetDesktopDisplayMode(display_id) : nullptr;
-            if (desktop_mode != nullptr &&
-                SDL_SetWindowFullscreenMode(impl_->window.get(), desktop_mode) &&
+            SDL_DisplayMode closest{};
+            const SDL_DisplayMode* chosen = nullptr;
+            if (display_id != 0 &&
+                (impl_->fullscreen_size.is_valid() || impl_->requested_refresh_hz > 0.0f)) {
+                const SDL_DisplayMode* desktop = SDL_GetDesktopDisplayMode(display_id);
+                const int req_w = impl_->fullscreen_size.is_valid()
+                                      ? impl_->fullscreen_size.width
+                                      : (desktop != nullptr ? desktop->w : impl_->saved_windowed_size.width);
+                const int req_h = impl_->fullscreen_size.is_valid()
+                                      ? impl_->fullscreen_size.height
+                                      : (desktop != nullptr ? desktop->h : impl_->saved_windowed_size.height);
+                if (SDL_GetClosestFullscreenDisplayMode(
+                        display_id, req_w, req_h, impl_->requested_refresh_hz, false, &closest)) {
+                    chosen = &closest;
+                }
+            }
+            if (chosen == nullptr && display_id != 0) {
+                chosen = SDL_GetDesktopDisplayMode(display_id);
+            }
+            if (chosen != nullptr &&
+                SDL_SetWindowFullscreenMode(impl_->window.get(), chosen) &&
                 SDL_SetWindowFullscreen(impl_->window.get(), true)) {
                 impl_->mode = WindowMode::ExclusiveFullscreen;
                 ok = true;
@@ -504,63 +625,62 @@ bool WindowHost::present(
         return false;
     }
 
-    if (fb.size() == impl_->fb_size && !fb.pixels().empty()) {
-        SDL_UpdateTexture(
-            impl_->fb_texture.get(),
-            nullptr,
-            fb.pixels().data(),
-            fb.pitch_bytes());
-    }
-
-    SDL_SetRenderDrawColor(impl_->renderer.get(), 6, 8, 12, 255);
-    SDL_RenderClear(impl_->renderer.get());
-
-    if (!layout.dest.is_empty()) {
-        const SDL_FRect dst{
-            static_cast<float>(layout.dest.x),
-            static_cast<float>(layout.dest.y),
-            static_cast<float>(layout.dest.width),
-            static_cast<float>(layout.dest.height),
-        };
-        SDL_RenderTexture(impl_->renderer.get(), impl_->fb_texture.get(), nullptr, &dst);
-    }
-
-    if (hud_fb != nullptr && impl_->hud_texture && hud_fb->size() == impl_->hud_size) {
-        SDL_UpdateTexture(
-            impl_->hud_texture.get(),
-            nullptr,
-            hud_fb->pixels().data(),
-            hud_fb->pitch_bytes());
-
-        std::int32_t hud_scale = std::clamp(impl_->drawable_size.height / 720, 1, 3);
-        while (hud_scale > 1 &&
-               (impl_->hud_size.width * hud_scale + 16 > impl_->drawable_size.width ||
-                impl_->hud_size.height * hud_scale + 16 > impl_->drawable_size.height)) {
-            --hud_scale;
-        }
-        // Prefer fitting cleanly inside the left pillarbox when wide enough.
-        if (layout.dest.x >= impl_->hud_size.width + 8) {
-            while (hud_scale > 1 && impl_->hud_size.width * hud_scale + 8 * hud_scale > layout.dest.x) {
-                --hud_scale;
-            }
-        }
-        const std::int32_t margin = 4 * hud_scale;
-        const SDL_FRect hud_dst{
-            static_cast<float>(margin),
-            static_cast<float>(margin),
-            static_cast<float>(impl_->hud_size.width * hud_scale),
-            static_cast<float>(impl_->hud_size.height * hud_scale),
-        };
-        SDL_RenderTexture(impl_->renderer.get(), impl_->hud_texture.get(), nullptr, &hud_dst);
-    }
+    impl_->draw_scene_and_hud(fb, layout, hud_fb, impl_->drawable_size);
 
     bool capture_ok = true;
     if (capture_bmp_path != nullptr) {
-        capture_ok = impl_->save_backbuffer_bmp(*capture_bmp_path, capture_error_out);
+        capture_ok = impl_->save_target_bmp(*capture_bmp_path, capture_error_out);
     }
 
     SDL_RenderPresent(impl_->renderer.get());
     return capture_ok;
+}
+
+bool WindowHost::render_offscreen_bmp(
+    Size2i target_size,
+    const Framebuffer& fb,
+    const ViewportLayout& layout,
+    const Framebuffer* hud_fb,
+    const std::filesystem::path& capture_bmp_path,
+    std::string* error_out) {
+    if (!impl_ || !impl_->renderer || !impl_->fb_texture) {
+        set_error(error_out, "Host renderer is not initialized.");
+        return false;
+    }
+    if (!target_size.is_valid()) {
+        set_error(error_out, "Invalid offscreen target size.");
+        return false;
+    }
+    if (impl_->max_texture_size > 0 &&
+        (target_size.width > impl_->max_texture_size ||
+         target_size.height > impl_->max_texture_size)) {
+        set_error(
+            error_out,
+            "Offscreen target exceeds renderer max_texture_size (" +
+                std::to_string(impl_->max_texture_size) + ").");
+        return false;
+    }
+
+    TexturePtr target(SDL_CreateTexture(
+        impl_->renderer.get(),
+        SDL_PIXELFORMAT_ARGB8888,
+        SDL_TEXTUREACCESS_TARGET,
+        target_size.width,
+        target_size.height));
+    if (!target) {
+        set_error(error_out, std::string("SDL_CreateTexture(TARGET) failed: ") + SDL_GetError());
+        return false;
+    }
+    SDL_SetTextureScaleMode(target.get(), SDL_SCALEMODE_NEAREST);
+
+    RenderTargetGuard guard(impl_->renderer.get());
+    if (!SDL_SetRenderTarget(impl_->renderer.get(), target.get())) {
+        set_error(error_out, std::string("SDL_SetRenderTarget failed: ") + SDL_GetError());
+        return false;
+    }
+
+    impl_->draw_scene_and_hud(fb, layout, hud_fb, target_size);
+    return impl_->save_target_bmp(capture_bmp_path, error_out);
 }
 
 Size2i WindowHost::window_size() const noexcept {
@@ -575,8 +695,38 @@ WindowMode WindowHost::window_mode() const noexcept {
     return impl_ ? impl_->mode : WindowMode::Windowed;
 }
 
-bool WindowHost::vsync_enabled() const noexcept {
-    return impl_ ? impl_->vsync : false;
+int WindowHost::vsync_interval() const noexcept {
+    return impl_ ? impl_->vsync_interval : 0;
+}
+
+float WindowHost::display_refresh_hz() const noexcept {
+    if (!impl_ || !impl_->window) {
+        return 0.0f;
+    }
+    if (impl_->mode == WindowMode::ExclusiveFullscreen) {
+        if (const SDL_DisplayMode* fs = SDL_GetWindowFullscreenMode(impl_->window.get());
+            fs != nullptr && fs->refresh_rate > 0.0f) {
+            return fs->refresh_rate;
+        }
+    }
+    const SDL_DisplayID id = SDL_GetDisplayForWindow(impl_->window.get());
+    const SDL_DisplayMode* cur = (id != 0) ? SDL_GetCurrentDisplayMode(id) : nullptr;
+    return (cur != nullptr) ? cur->refresh_rate : 0.0f;
+}
+
+std::int32_t WindowHost::max_texture_size() const noexcept {
+    return impl_ ? impl_->max_texture_size : 0;
+}
+
+bool WindowHost::verify_nearest_scale_mode() const noexcept {
+    if (!impl_ || !impl_->fb_texture || !impl_->hud_texture) {
+        return false;
+    }
+    SDL_ScaleMode fb_mode = SDL_SCALEMODE_INVALID;
+    SDL_ScaleMode hud_mode = SDL_SCALEMODE_INVALID;
+    return SDL_GetTextureScaleMode(impl_->fb_texture.get(), &fb_mode) &&
+           SDL_GetTextureScaleMode(impl_->hud_texture.get(), &hud_mode) &&
+           fb_mode == SDL_SCALEMODE_NEAREST && hud_mode == SDL_SCALEMODE_NEAREST;
 }
 
 std::optional<Point2f> WindowHost::pointer_logical() const noexcept {
