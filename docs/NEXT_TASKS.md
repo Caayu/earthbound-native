@@ -2,32 +2,21 @@
 
 ## Completed Milestones
 
-- **`v0.1.0-A`** — Completed on `main` at `94519a8`
-  ([evidence-v0.1.0-A.md](testing/evidence-v0.1.0-A.md)).
-- **`v0.1.0-B`** — Merged into `main` via PR #1 at `3a64b13` after all 8 remote
-  GitHub Actions checks passed
-  ([evidence-v0.1.0-B.md](testing/evidence-v0.1.0-B.md)).
-- **`v0.1.0-C`** — Completed locally on `feat/v0.1.0-c-native-runtime`
-  (awaiting user approval to push and open PR; see
-  [evidence-v0.1.0-C.md](testing/evidence-v0.1.0-C.md)).
+- **`v0.1.0-A`** — `main` `94519a8` ([evidence-v0.1.0-A.md](testing/evidence-v0.1.0-A.md)).
+- **`v0.1.0-B`** — `main` `3a64b13` (PR #1, [evidence-v0.1.0-B.md](testing/evidence-v0.1.0-B.md)).
+- **`v0.1.0-C`** — `main` `ffd4bd3` (PR #2, 6/6 CI passed across Windows x64, Linux x64, and macOS arm64; [evidence-v0.1.0-C.md](testing/evidence-v0.1.0-C.md)).
 
-### `v0.1.0-C` Checklist (All Complete)
+## Active Milestone: `v0.1.0-D` — Classic Rendering Validation
 
-- [x] **Block 0 — Close `v0.1.0-B` & branch `v0.1.0-C`** (PR #1 merged at `3a64b13`; `feat/v0.1.0-c-native-runtime` created)
-- [x] **Block 1 — `ADR-0005` & `THIRD_PARTY_NOTICES.md`** (`25988c6`)
-- [x] **Block 2 — `vcpkg`/CMake/Ninja skeleton & 5 `v0.1.0-C` Agent Skills** (`79fdba4`, `c42b1a8`)
-- [x] **Block 3 — `src/core` & `src/presentation`** (`f8cae5e`)
-- [x] **Block 4 — `src/platform`, `src/app` & `CMakeLists.txt`** (`39d88a2`)
-- [x] **Block 5 — `Catch2 v3` tests, `tools/build_win64.ps1`, Debug/Release builds, live window validation & `dist/win64-release/`** (`3474357`, `7ffb4df`)
-- [x] **Block 6 — Multi-agent interoperability (Gemini, Claude Code & Codex)** (`ebf36ae`)
-- [x] **Block 7 — CI native matrix, `README.md`, `CHANGELOG.md`, evidence & closeout** (`8a63f47` + `HEAD`)
+Branch: `feat/v0.1.0-d-classic-rendering-validation` (strictly Classic scope per [ADR-0002](decisions/ADR-0002-initial-graphics-direction.md); no lighting, no generative filters, no post-processing).
 
-## Pending Approval Before `v0.1.0-D`
-
-- [ ] **Push `feat/v0.1.0-c-native-runtime`, open PR, confirm GitHub Actions CI (`verify` + `native` on Windows/Linux/macOS), and merge into `main`**
-  - Acceptance: Explicit user authorization; all CI matrix jobs pass (fix any Linux/macOS native warning or missing system header if observed); update `README.md` platform table once Linux x64 and macOS arm64 native builds succeed remotely.
-
-## Next Milestone: `v0.1.0-D` — **BLOCKED (Awaiting User Approval)**
-
-Do **not** start `v0.1.0-D` until `v0.1.0-C` is reviewed/merged and the user
-explicitly approves the next milestone scope.
+- [x] **Block 0 — Close `v0.1.0-C` & branch `v0.1.0-D`**
+  - Acceptance: PR #2 CI passes 6/6 across Windows/Linux/macOS; merged into `main` at `ffd4bd3`; `feat/v0.1.0-d-classic-rendering-validation` created.
+- [x] **Block 1 — Implement `performance-engineering` & `fidelity-testing` skills**
+  - Acceptance: Both canonical skills under `.agents/skills/`, synced via `tools/sync_agent_skills.py` to `.claude/skills/`, indexed in `GEMINI.md` and `docs/ROADMAP.md` (11/11 active); `check_skills.py` and `check_docs_links.py` exit `0`.
+- [ ] **Block 2 — Runtime telemetry, `Motion` scene, 8K offscreen capture & refresh/VSync controls**
+  - Acceptance: `FrameMetrics` / `FrameRecorder` / `compute_percentiles` (P50/P95/P99, jitter, over-budget), `aspect_ratio_error`, `SceneKind::Motion` (sweeping tear bar, 1px scroll stripes/checker, tick parity), enumerable `scene_palette()`, 6-line HUD, `render_offscreen_bmp` (up to `7680x4320`), `--refresh-hz`, `--vsync-interval`, `--offscreen-size`, `--deterministic-ticks`, `--warmup-frames`, `--benchmark-json`, `--info-json`, `F3` VSync toggle, desktop mode restored on exit.
+- [ ] **Block 3 — Tests & reproducible fidelity/benchmark tools**
+  - Acceptance: `Catch2` covers 8K (`19x`), `Par8x7` accuracy, percentiles, `Motion`, palette purity, and offscreen BMP; `tools/check_render_fidelity.py`, `tools/run_render_validation.py`, and `tests/test_render_fidelity.py` (stdlib only, synthetic fixtures) pass.
+- [ ] **Block 4 — Live & offscreen validation, Release bundle & closeout**
+  - Acceptance: Debug & Release (`/WX`, 0 warnings) pass `ctest`; `1080p`, `1440p`, `4K`, and `8K` (offscreen GPU) pass `check_render_fidelity.py` (`0` blur, `0` intra-block shimmer, `0` tear splits, matching reconstructed `256x224` SHA-256); live window benchmarks measure P50/P95/P99 across resolutions, refresh rates, and VSync intervals; new `0.1.0-d` Release bundle staged in git-ignored `dist/win64-release/`; `README.md`, `CHANGELOG.md`, `docs/testing/evidence-v0.1.0-D.md`, `STATUS.md`, `NEXT_TASKS.md`, and `HANDOFF.md` updated; all Python quality gates exit `0`.
