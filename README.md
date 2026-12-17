@@ -8,59 +8,30 @@ platforms, built without distributing any copyrighted game code or assets.
 
 ## Current Status
 
-- **Milestone:** `v0.1.0-D` — Classic Rendering Validation *(Completed locally on
-  `feat/v0.1.0-d-classic-rendering-validation`; awaiting push/PR review)*.
-- **Implemented & validated today (Classic scope only per [ADR-0002](docs/decisions/ADR-0002-initial-graphics-direction.md)):**
-  - **Native C++20 runtime (`earthbound-native` `0.1.0-d`):** ISO C++20, CMake
-    3.22+ (`CMakePresets.json`), Ninja, pinned `vcpkg` manifest mode (`SDL3`
-    `3.4.16#1`, `Catch2` `3.16.0`), and RAII ownership with zero SDL/OS headers
-    leaking outside `src/platform/*.cpp`.
-  - **Validated Classic pixel-art presentation:**
-    - Experimental `256x224` `ARGB8888` framebuffer with verified
-      `SDL_SCALEMODE_NEAREST` sampling and zero interpolated colors (39-color
-      discrete procedural palette).
-    - Exact centered integer scaling validated from `1x` through **8K**:
-      `1080p` (`4x` = `1024x896`), `1440p` (`6x` = `1536x1344`), `4K` (`9x` =
-      `2304x2016`), and `8K` (`19x` = `4864x4256` via `direct3d11` GPU offscreen
-      render target; `1080p`/`1440p`/`4K` also verified on physical output).
-    - Optional **`8:7` PAR** correction (`64:49 ≈ 1.3061` DAR) keeping strictly
-      integer vertical scanline counts (`0` vertical mismatches; DAR error
-      `0.0244%` at 1080p/1440p, `0.0054%` at 4K, `0.0026%` at 8K).
-    - Cross-resolution deterministic regression invariance: `1080p`, `1440p`,
-      `4K`, and `8K` captures (`1:1` and `8:7`) reconstruct the exact same
-      `256x224` SHA-256 hash per scene/tick.
-    - Three original procedural scenes (`Calibration`, `Grid`, and `Motion`
-      with sweeping 4px tear-test bar, 1px scroll stripes/checkerboard, and
-      tick parity badge) plus a built-in 5x7 bitmap font.
-    - Resizable window, borderless and exclusive fullscreen (with target
-      `--refresh-hz` selection and automatic desktop mode restoration),
-      VSync interval control (`-1`/`0`/`1`/`2`), and BMP capture (live or
-      offscreen `--offscreen-size`).
-    - Monotonic integer-nanosecond fixed-timestep loop (`~60.0988 Hz` NTSC) with
-      allocation-free rolling **P50/P95/P99** frametime metrics, 6-line
-      diagnostic HUD overlay, and `--benchmark-json` export.
-  - **Automated verification:** `Catch2 v3` + `CTest` suites (`tests/cpp/`),
-    pixel-exact fidelity & benchmark tools (`tools/check_render_fidelity.py`,
-    `tools/run_render_validation.py`), and Python 3.10+ stdlib guards/validators
-    (`tools/`, `tests/`), all using synthetic/original fixtures only.
-  - **Multi-agent interoperability ([ADR-0006](docs/decisions/ADR-0006-multi-agent-interoperability.md)):**
-    `AGENTS.md` as single source of truth, lean `GEMINI.md` and `CLAUDE.md`
-    entrypoints, all **11/11** planned canonical Agent Skills
-    (`.agents/skills/`), deterministic symlink-free Claude Code adapters
-    (`.claude/skills/`), conservative `.claude/settings.json` and
-    `.codex/config.toml`, and universal [docs/HANDOFF.md](docs/HANDOFF.md).
-  - **Not implemented (out of Classic scope / future `v0.2.0+`):** No lighting,
-    no AI/ML upscaling, no generative filters, no mandatory CRT/scanline/bloom
-    effects, and no ROM asset loader, core game execution, audio, or save
-    persistence yet.
+**v0.1.0** brings together milestones A–D in a C++20/SDL3 rendering demo.
+It runs three original procedural scenes without a ROM. Gameplay, audio and
+save support are outside this milestone.
 
-See [docs/STATUS.md](docs/STATUS.md), [docs/NEXT_TASKS.md](docs/NEXT_TASKS.md),
-and [docs/testing/evidence-v0.1.0-D.md](docs/testing/evidence-v0.1.0-D.md).
+[Build and run the demo](#run-the-demo) · [Controls](#demo-controls--cli-flags) ·
+[Verification results](docs/testing/evidence-v0.1.0-D.md) · [Project status](docs/STATUS.md)
+
+- The Classic renderer scales a 256×224 framebuffer using nearest-neighbor
+  sampling. Square pixels use integer scaling. The optional 8:7 pixel aspect
+  ratio preserves integer scanline heights.
+- Calibration shows color and alignment patterns. Grid exposes spacing errors.
+  Motion uses scrolling stripes and a moving bar to reveal frame discontinuities.
+- The HUD shows refresh rate, VSync and frame time percentiles. The demo can
+  export benchmark JSON and capture live or offscreen BMPs.
+
+**Known issue [BUG-015](docs/BUG_REGISTRY.md#bug-015)** — At 3840×2160 in
+exclusive fullscreen on the tested Windows host, SDL reported 75 Hz and VSync 1
+while the median frame time was about 10 ms instead of 13.33 ms. The 60, 100
+and 120 Hz modes tracked their targets on that display.
 
 ## Validated Classic Rendering Summary (`v0.1.0-D`)
 
 Measured on Windows x64 (`direct3d11`, `max_texture_size = 16384`,
-`SDL_SCALEMODE_NEAREST = true`) with the staged Release binary via
+`SDL_SCALEMODE_NEAREST = true`) with the `0.1.0-d` Release binary via
 `python tools/run_render_validation.py` (30 warmup frames discarded; full tables
 and caveats in [evidence-v0.1.0-D.md](docs/testing/evidence-v0.1.0-D.md)):
 
@@ -144,7 +115,7 @@ docs/             # ADRs (0001..0006), audits, testing evidence, STATUS, NEXT_TA
 
 ## Setup & Native Build
 
-### 1. Clone and Enable Git Hooks
+### Clone and Enable Git Hooks
 
 ```powershell
 git clone https://github.com/Caayu/earthbound-native.git
@@ -153,36 +124,43 @@ python tools/install_hooks.py
 python tools/install_hooks.py --check
 ```
 
-### 2. Build, Test, Stage & Run (Windows x64 — PowerShell)
+### Run the Demo
 
-`tools/build_win64.ps1` automatically loads `vcvars64.bat`, locates `vcpkg`,
-runs CMake/Ninja/CTest presets, and stages a self-contained git-ignored bundle
-under `dist\win64-release\` (with `SDL3.dll`, `LICENSE`,
-`THIRD_PARTY_NOTICES.md`, `licenses\sdl3-copyright.txt`, and `SHA256SUMS.txt`):
+Start in the repository root with a graphical desktop. The demo opens a
+1280×720 window with a moving bar and a frame timing overlay. Press `Tab`
+to change scenes, `F1` to toggle the overlay and `Q` to quit. Append
+`--max-frames 120` to the launch command for a test that exits automatically.
+
+**Windows x64 (PowerShell)**
+
+The build script sets up MSVC, locates vcpkg and stages the executable,
+SDL3 DLL, license files and checksums in `dist\win64-release`.
 
 ```powershell
-# Debug build + CTest (warnings as errors)
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_win64.ps1 -Config Debug -WarningsAsErrors -Test
-
-# Release build + CTest + stage playable bundle in dist\win64-release\
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_win64.ps1 -Config Release -WarningsAsErrors -Test -Stage
-
-# Launch the staged Release demo
-.\dist\win64-release\earthbound-native.exe
-
-# Run reproducible 1080p-8K fidelity + live benchmark suite (outputs in git-ignored local/)
-python tools/run_render_validation.py
+.\dist\win64-release\earthbound-native.exe --version
+.\dist\win64-release\earthbound-native.exe --mode windowed --width 1280 --height 720 --scene motion --hud
 ```
 
-Or run `cmake` directly from an x64 Developer Command Prompt with `VCPKG_ROOT`
-set (use `linux-debug`/`linux-release` on Linux with X11/Wayland dev headers,
-`macos-debug`/`macos-release` on macOS, or `system-debug`/`system-release` for
-system packages):
+Expect `EarthBound Native 0.1.0` from `--version`. To repeat the Windows
+validation sweep, run `python tools/run_render_validation.py --evidence-dir local/evidence/v0.1.0 --bench-dir local/benchmarks/v0.1.0`.
+This includes fullscreen display mode changes. Add `--skip-live` for offscreen
+checks only.
+
+**Linux x64 and macOS arm64 (shell)**
+
+Set `VCPKG_ROOT` to a bootstrapped vcpkg checkout and install Ninja and
+pkg-config. For Linux, see the [CI workflow](.github/workflows/ci.yml) for
+the X11, Wayland and EGL development packages. Use a desktop session with
+`SDL_VIDEODRIVER` unset for the interactive demo.
 
 ```sh
-cmake --preset win64-release
-cmake --build --preset win64-release
-ctest --preset win64-release --output-on-failure
+preset=linux-release
+if [ "$(uname -s)" = Darwin ]; then preset=macos-release; fi
+cmake --preset "$preset" -DEBN_WARNINGS_AS_ERRORS=ON
+cmake --build --preset "$preset"
+ctest --preset "$preset" --output-on-failure
+"./build/$preset/src/app/earthbound-native" --mode windowed --width 1280 --height 720 --scene motion --hud
 ```
 
 ### Demo Controls & CLI Flags
@@ -200,7 +178,7 @@ ctest --preset win64-release --output-on-failure
   `--deterministic-ticks <n>`, `--offscreen-size <WxH>`, `--capture-bmp <path>`,
   `--benchmark-json <path>`, `--info-json`, `--version`, `--help`.
 
-### 3. Repository Guards & Python Tests
+### Repository Guards & Python Tests
 
 ```sh
 python tools/install_hooks.py --check
@@ -243,10 +221,14 @@ interoperability contract:
 
 | Platform | Tier | Python Tooling & Guards | Native C++20 Build |
 | --- | --- | --- | --- |
-| Windows x64 | Tier 1 (Primary) | **Confirmed** (local + PR #1/#2 CI) | **Confirmed** (PR #2 CI `ffd4bd3` + local `direct3d11` 1080p–4K live & 8K offscreen) |
-| Linux x64 | Tier 1 (Primary) | **Confirmed** (PR #1/#2 CI, Python 3.10 & 3.12) | **Confirmed** (PR #2 CI `ffd4bd3`, Debug ASan/UBSan + Release + CTest, `-Werror`) |
-| macOS arm64 | Tier 2 (Secondary) | **Confirmed** (PR #1/#2 CI, Python 3.12) | **Confirmed** (PR #2 CI `ffd4bd3`, `macos-15`, Debug ASan/UBSan + Release + CTest, `-Werror`) |
+| Windows x64 | Tier 1 (Primary) | Python 3.12 | Debug + Release, local Direct3D 11 through 4K live and 8K offscreen |
+| Linux x64 | Tier 1 (Primary) | Python 3.10 and 3.12 | Debug with ASan/UBSan + Release |
+| macOS arm64 | Tier 2 (Secondary) | Python 3.12 | `macos-15`, Debug with ASan/UBSan + Release |
 | Linux arm64 | Tier 2 (Secondary) | Planned | Planned |
+
+[PR #3 checks](https://github.com/Caayu/earthbound-native/pull/3/checks)
+cover native builds and CTest with the SDL dummy driver. Physical display
+measurements come from the Windows host.
 
 ## Roadmap Summary
 
@@ -255,7 +237,7 @@ interoperability contract:
 | `v0.1.0-A` | Security guard, hardened `.gitignore`/`.gitattributes`, `verify_rom.py`, ADRs `0001`–`0002`, baseline governance | Completed (`94519a8`) |
 | `v0.1.0-B` | Public repo docs, `MIT` license, candidate audit, `ADR-0003`–`0004`, CI workflow, link/skill validators, Agent Skills | Completed (PR #1, `3a64b13`) |
 | `v0.1.0-C` | C++20/SDL3 native runtime, `ADR-0002` pixel-perfect demo (up to 4K), `Catch2` tests, multi-agent interop, 3-OS CI | Completed (PR #2, `ffd4bd3`) |
-| `v0.1.0-D` | Classic rendering validation (1080p–8K, `8:7` PAR, refresh/VSync, P50/P95/P99, `Motion` scene, 11/11 skills) | Completed locally (`feat/v0.1.0-d-classic-rendering-validation`) |
+| `v0.1.0-D` | Classic rendering validation (1080p–8K, `8:7` PAR, refresh/VSync, P50/P95/P99, `Motion` scene, 11/11 skills) | Completed ([PR #3](https://github.com/Caayu/earthbound-native/pull/3)) |
 | `v0.2.0+` | Local ROM validation/asset loader, core execution layer, audio, input, saves, differential fidelity tests | Future |
 
 ## Proprietary Assets Policy & Licensing

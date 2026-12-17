@@ -5,23 +5,21 @@
 - **`v0.1.0-A`** — `main` `94519a8` ([evidence-v0.1.0-A.md](testing/evidence-v0.1.0-A.md)).
 - **`v0.1.0-B`** — `main` `3a64b13` (PR #1, [evidence-v0.1.0-B.md](testing/evidence-v0.1.0-B.md)).
 - **`v0.1.0-C`** — `main` `ffd4bd3` (PR #2, 6/6 CI across Windows x64, Linux x64, and macOS arm64; [evidence-v0.1.0-C.md](testing/evidence-v0.1.0-C.md)).
-- **`v0.1.0-D`** — Completed locally on `feat/v0.1.0-d-classic-rendering-validation` (awaiting user approval to push and open PR; [evidence-v0.1.0-D.md](testing/evidence-v0.1.0-D.md)).
+- **`v0.1.0-D`** — Classic rendering validation ([PR #3](https://github.com/Caayu/earthbound-native/pull/3), [evidence](testing/evidence-v0.1.0-D.md)).
 
-### `v0.1.0-D` Checklist (All Complete)
+## v0.1.0 closeout
 
-- [x] **Block 0 — Close `v0.1.0-C` & branch `v0.1.0-D`** (PR #2 merged at `ffd4bd3`; `feat/v0.1.0-d-classic-rendering-validation` created)
-- [x] **Block 1 — Implement `performance-engineering` & `fidelity-testing` skills** (`a1ee558`; 11/11 active & synced)
-- [x] **Block 2 — Runtime telemetry, `Motion` scene, 8K offscreen capture & refresh/VSync controls** (`aaeacc4`)
-- [x] **Block 3 — Tests & reproducible fidelity/benchmark tools** (`330966e`)
-- [x] **Block 4 — Live & offscreen validation, Release bundle & closeout** (`HEAD`)
+- [x] Consolidate the demo. Run the [Release instructions](../README.md#run-the-demo)
+  with `--max-frames 120`. Expect version `0.1.0` and exit code 0.
+- [x] Record [BUG-015](BUG_REGISTRY.md#bug-015) with both warmup lengths,
+  measured frame counts and a reproduction command.
 
-## Pending Approval Before `v0.2.0`
+Verify integration with `gh pr checks 3` (six passing jobs),
+`gh pr view 3 --json state,mergeCommit` (state `MERGED`) and
+`git rev-list --left-right --count main...origin/main` (expected `0 0`
+after fetching).
 
-- [ ] **Push `feat/v0.1.0-d-classic-rendering-validation`, open PR, confirm GitHub Actions CI (`Verify` + `Native C++20` Windows/Linux + `macos-15`), and merge into `main`**
-  - Acceptance: Explicit user authorization; all 6 CI jobs pass cleanly.
+## Next milestone
 
-## Next Milestone: `v0.2.0+` — **BLOCKED (Awaiting User Approval)**
-
-Do **not** start `v0.2.0` (local ROM validation/asset loader, core execution layer,
-audio, saves) until `v0.1.0-D` is reviewed/merged and the user explicitly
-authorizes the next milestone.
+No active tasks. `v0.2.0` requires separate approval. See the
+[roadmap](ROADMAP.md) for future scope.

@@ -1,8 +1,10 @@
 # Project Status
 
-**2026-12-17** — Consolidating `v0.1.0` on `feat/v0.1.0-d-classic-rendering-validation`.
-[PR #3](https://github.com/Caayu/earthbound-native/pull/3) targets `main` at
-`ffd4bd3`. The first CI run covers `9bff383`.
+**2026-12-17** — `v0.1.0` consolidates milestones A–D on `main` via
+[PR #3](https://github.com/Caayu/earthbound-native/pull/3).
+[Run the procedural demo](../README.md#run-the-demo) or review the
+[six CI jobs](https://github.com/Caayu/earthbound-native/pull/3/checks).
+[BUG-015](BUG_REGISTRY.md#bug-015) remains open for 4K fullscreen at 75 Hz.
 
 > **Approved repository license:** `MIT` (exclusively for original code, tools, and docs; copyright holder `Caayu`)
 
@@ -15,7 +17,7 @@
 | 2 | C++20 runtime `0.1.0-d`: P50/P95/P99 ring buffer & `FrameRecorder`, `aspect_ratio_error`, `Motion` scene, 39-color `scene_palette()`, 6-line HUD (`@` glyph added), `--refresh-hz`, `--vsync-interval`, `--offscreen-size` (up to 8K), `--deterministic-ticks`, `--benchmark-json`, `--info-json`, `F3` VSync toggle | Done | `aaeacc4`; zero OS/SDL headers outside `src/platform/*.cpp` |
 | 3 | `Catch2` tests (8K, `Par8x7`, percentiles, `Motion`, palette purity, offscreen BMP), `tools/check_render_fidelity.py`, `tools/run_render_validation.py`, `tests/test_render_fidelity.py` | Done | `330966e`; Debug `18/18` (`0.76s`), Release `18/18` (`0.57s`), 0 warnings (`/WX`) |
 | 4 | Full GPU offscreen (`1080p`–`8K`) & live benchmark validation (`run_render_validation.py`, `50s`), staged Release bundle (`dist/win64-release/`), `README.md`, `CHANGELOG.md`, `evidence-v0.1.0-D.md`, `HANDOFF.md` closeout | Done | `9bff383`; see [evidence-v0.1.0-D.md](testing/evidence-v0.1.0-D.md) |
-| 5 | Push branch and open PR #3, align CLI and window title with `0.1.0`, repeat local tests and record [BUG-015](BUG_REGISTRY.md#bug-015) | Local verification complete | 18/18 Debug and Release, 16/16 offscreen checks, 16 live benchmarks |
+| 5 | Push branch and open PR #3, align CLI and window title with `0.1.0`, repeat local tests and record [BUG-015](BUG_REGISTRY.md#bug-015) | Done | `bd4f980`, 18/18 Debug and Release, 16/16 offscreen checks, 16 live benchmarks |
 
 ## Previous Completed Milestones
 
@@ -32,4 +34,4 @@
 ## Resume Immediately If Interrupted
 
 1. Run `git status -sb`, `git log -n 6 --oneline`, and `python tools/install_hooks.py --check`.
-2. Check [PR #3](https://github.com/Caayu/earthbound-native/pull/3) for all six results on the latest commit.
+2. Read [HANDOFF.md](HANDOFF.md) and [NEXT_TASKS.md](NEXT_TASKS.md). No work on `v0.2.0` is authorized.

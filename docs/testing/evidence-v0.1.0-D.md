@@ -136,3 +136,13 @@ python tools/run_render_validation.py --evidence-dir local/evidence/v0.1.0 --ben
   for measured values and reproduction. The same 4K sweep measured medians of
   16.66, 10.00 and 8.34 ms at 60, 100 and 120 Hz respectively. Raw data is
   in `local/benchmarks/v0.1.0/`, separate from the `v0.1.0-d` measurements.
+
+At `bd4f980` the hook, tracked guard, link and skill checks and Python suite
+(commands 7–12 above) exited 0. The suite passed 27/27 in 23.238 s.
+`python tools/check_staged.py --staged --json` exited 0 with no violations.
+
+[PR #3 checks](https://github.com/Caayu/earthbound-native/pull/3/checks) record
+the final CI results. Run `gh pr checks 3` to verify all six jobs (exit 0).
+The [workflow](../../.github/workflows/ci.yml) runs Python 3.10 and 3.12 on
+Linux and 3.12 on Windows and macOS. Native jobs build and test Debug and
+Release with warnings as errors and the SDL dummy driver on all three systems.

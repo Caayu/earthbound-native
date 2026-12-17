@@ -8,6 +8,16 @@ created only when explicitly released.
 
 ## [Unreleased]
 
+### v0.1.0 — 2026-12-17
+
+- Consolidated milestones A–D into the standalone Classic rendering demo.
+  The CLI and window title now report `0.1.0`, matching CMake and vcpkg.
+- Added [build and launch instructions](README.md#run-the-demo) and
+  [verification results](docs/testing/evidence-v0.1.0-D.md) for [PR #3](https://github.com/Caayu/earthbound-native/pull/3).
+- **Known issue [BUG-015](docs/BUG_REGISTRY.md#bug-015)** — On the Windows
+  test host, exclusive 4K at 75 Hz with VSync 1 showed a median frame time
+  near 10 ms even after a 60-frame warmup. The cause remains open.
+
 ### Added (`v0.1.0-D` — Classic Rendering Validation)
 
 - Frametime percentile telemetry in `src/core/clock.{hpp,cpp}`: allocation-free
