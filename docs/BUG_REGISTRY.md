@@ -22,6 +22,16 @@ Statuses: `Open` | `In Progress` | `Fixed` | `Won't Fix`
 | `BUG-013` | Medium | Repository | No `.gitattributes` enforced LF line endings (risking CRLF breakage in shell hooks under Windows `core.autocrlf=true`). | Fixed | `c95bf81` | `test_repo_security.py::test_pre_commit_hook_uses_lf_line_endings` |
 | `BUG-014` | Medium | `tests/test_repo_security.py` | `_init_temp_repo` wrote `.githooks/pre-commit` with `write_bytes` without `chmod(0o755)` (and omitted copying `tools/install_hooks.py`), so POSIX Git runners (Linux/macOS CI) would ignore the non-executable synthetic hook. | Fixed | `d770245` | `test_repo_security.py` (10/10 local Windows + `check_staged.py --tracked` `100755` check; POSIX CI pending push) |
 | [BUG-015](#bug-015) | Medium | Frame pacing | Exclusive 4K at 75 Hz with VSync 1 presents faster than expected on the tested Windows host. | Open | — | [v0.1.0-D evidence](testing/evidence-v0.1.0-D.md) |
+| [BUG-016](#bug-016) | High | SNES audio boot | A 16-bit port write could stall startup with the display disabled. | Fixed | See [evidence](testing/evidence-v0.3.0.md#paired-port-regression) | `SPC upload and execution signal the main CPU through port 2` |
+
+## BUG-016
+
+A single 65C816 word store to `$2140` can synchronize the APU between
+the low and high byte writes. The upload handler immediately echoed the
+low byte and read stale data from port 1. The SPC program failed to signal
+the CPU, which kept the display blank. Sampling the other ports two SPC
+cycles later restores the startup handshake. The regression test exercises
+both separate writes and paired writes with original code.
 
 ## BUG-015
 

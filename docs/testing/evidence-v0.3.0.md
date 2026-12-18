@@ -62,11 +62,29 @@ python tools/run_render_validation.py --skip-live
   gamepad and speaker output were not measured. [BUG-015](../BUG_REGISTRY.md#bug-015)
   remains open for 4K exclusive 75 Hz.
 
+## Paired port regression
+
+[BUG-016](../BUG_REGISTRY.md#bug-016) reproduced in Release before the
+fix. The new 16-bit transfer case returned opaque black instead of red
+and all audio samples were zero. CTest exited 8 (29/30 passed, build
+helper exit 1). With the SPC timing correction the following exited 0.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_win64.ps1 -Config Release -WarningsAsErrors -Test -SkipConfigure
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_win64.ps1 -Config Debug -WarningsAsErrors -Test -SkipConfigure
+ctest --preset win64-release -R "SPC upload" --output-on-failure
+```
+
+Release passed 30/30 in 1.65 s, Debug 30/30 in 2.15 s and the focused
+test passed 1/1. In two live 70-frame runs of the updated staged EXE
+with temporary synthetic programs, the client center was red after
+paired 16-bit and consecutive 8-bit writes. Both exited 0.
+
 ## Bundle
 
-`dist/snes-runtime-v0.3.0-win64.zip` is 1,178,320 bytes. SHA-256
-`503be59d9472f85a8f439340b19bd38d1e35c61b60bf69d6d0fcb5e2af2872b2`.
-EXE SHA-256 `64689b48654d95c8baac69bb68d6fb825602ee947cca84ec4164d03553996902`.
+After BUG-016, `dist/snes-runtime-v0.3.0-win64.zip` is 1,178,370 bytes. SHA-256
+`8decd93875e5bc253c5cbdd22c150f13f135d903b4822ddd2ef554891cb5a88b`.
+EXE SHA-256 `ac3817c529eac8bfe6a8eb87256227f10936d7abd8d96f4a0159184b9ae81110`.
 Python stdlib checks verified ZIP CRC, both AMD64 PE headers, exactly eight
 entries and all seven manifest hashes before and after extraction. The
 extracted player passed `--version` and both Ribbons regions at 60 frames.

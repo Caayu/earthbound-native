@@ -19,6 +19,9 @@
 - [x] Run the [standard checks](testing/README.md#standard-commands), expect
   clean exits, verify the staged player with original software, document
   controls, limits and evidence, and refresh the [handoff](HANDOFF.md).
+- [x] Reproduce a black screen during a 16-bit SPC transfer. Run
+  `ctest --preset win64-release -R "SPC upload" --output-on-failure`
+  and expect a red pixel and nonzero audio for both port write sequences.
 
 [Windows acceptance](testing/evidence-v0.3.0.md) covers this local delivery.
 No further milestone or remote integration is scheduled.

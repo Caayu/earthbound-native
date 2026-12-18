@@ -9,7 +9,8 @@ See [ADR-0008](decisions/ADR-0008-snes-runtime.md).
 | 1 | Interpreter, cartridge, PPU, SPC port upload, joypad and regional timing | 28/28 Windows Debug including four SNES cases. `018e7c8` |
 | 2 | SDL file selection, video, sound, keyboard/gamepad and original Ribbons homebrew | 30/30 Windows Debug. Release dialog opened a Unicode path and Z changed a rendered color. `ed06e77` |
 | 3 | Windows Release x64, licenses, guide and ZIP | 30/30 Release, 21/21 Classic checks, 7/7 hashes, NTSC/PAL after extraction. `3456e6b` |
-| 4 | Local closeout | [Evidence](testing/evidence-v0.3.0.md) and [handoff](HANDOFF.md). |
+| 4 | Local closeout | [Evidence](testing/evidence-v0.3.0.md) and [handoff](HANDOFF.md). `69323e5` |
+| 5 | Black screen on paired SPC port writes | [BUG-016](BUG_REGISTRY.md#bug-016) reproduced with synthetic code. 30/30 Debug and Release after the fix. |
 
 ## Resume
 

@@ -100,9 +100,21 @@ TEST_CASE("SPC upload and execution signal the main CPU through port 2") {
     dsp(0x4c, 1);
     spc.insert(spc.end(), {0x8f, 31, 0xf6, 0x2f, 0xfe}); // MOV $F6,#31 then BRA
     std::uint8_t index = 0;
-    for (const auto byte : spc) {
-        send(0x41, byte);
-        send(0x40, index++);
+    SECTION("write data then token separately") {
+        for (const auto byte : spc) {
+            send(0x41, byte);
+            send(0x40, index++);
+        }
+    }
+    SECTION("write token and data together with a 16-bit STA") {
+        code.insert(code.end(), {0x18, 0xfb}); // CLC, XCE to native mode
+        for (const auto byte : spc) {
+            code.insert(code.end(), {
+                0xc2, 0x20, 0xa9, index++, byte, // REP #$20, LDA #data:token
+                0x8d, 0x40, 0x21, 0xe2, 0x20,    // STA $2140, SEP #$20
+                0xcd, 0x40, 0x21, 0xd0, 0xfb,    // wait for token echo
+            });
+        }
     }
     send(0x41, 0);
     send(0x40, static_cast<std::uint8_t>(index + 2));
