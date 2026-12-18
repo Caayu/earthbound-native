@@ -1,6 +1,6 @@
 # Project Status
 
-**2026-12-17** — v0.3.0 SNES Runtime Integration on local `main`, based on `1840c8b`.
+**2026-12-17** — v0.3.0 SNES Runtime Integration on `main`, based on `1840c8b`.
 See [ADR-0008](decisions/ADR-0008-snes-runtime.md).
 
 | Block | Scope | Verification / commit |
@@ -11,6 +11,7 @@ See [ADR-0008](decisions/ADR-0008-snes-runtime.md).
 | 3 | Windows Release x64, licenses, guide and ZIP | 30/30 Release, 21/21 Classic checks, 7/7 hashes, NTSC/PAL after extraction. `3456e6b` |
 | 4 | Local closeout | [Evidence](testing/evidence-v0.3.0.md) and [handoff](HANDOFF.md). `69323e5` |
 | 5 | Black screen on paired SPC port writes | [BUG-016](BUG_REGISTRY.md#bug-016) reproduced with synthetic code. 30/30 Debug and Release. [Manual startup](testing/evidence-v0.3.0.md#paired-port-regression) reached active video and audio. `34de8b0` |
+| 6 | Push to `origin/main` | [CI passed 6/6](https://github.com/Caayu/earthbound-native/actions/runs/50199661739) at `baa9d5f`, including the SPC fix. |
 
 ## Resume
 

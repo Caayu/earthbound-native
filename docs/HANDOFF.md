@@ -4,9 +4,9 @@
 
 ## Current Branch & Commit
 
-Local `main` contains the player at `ed06e77`, packaging at `3456e6b` and
-the SPC startup fix at `34de8b0`. Remote `main` remains at v0.1.0. Only
-`feat/v0.2.0-native-execution-research` was published at `1840c8b`.
+`origin/main` advanced to `baa9d5f` with the player at `ed06e77`, packaging
+at `3456e6b` and the SPC startup fix at `34de8b0`. All six
+[CI jobs](https://github.com/Caayu/earthbound-native/actions/runs/50199661739) passed.
 
 ## Stage Objective
 
@@ -22,7 +22,7 @@ existing Classic host while preserving the synthetic translator.
 
 ## Work in Progress
 
-[Local acceptance](NEXT_TASKS.md) is complete. No v0.3.0 publication.
+[Acceptance](NEXT_TASKS.md) is complete. The Windows bundle remains local.
 After the fix, a manual read-only launch produced active video and audio.
 The [observations](testing/evidence-v0.3.0.md#paired-port-regression)
 cover startup only.
@@ -52,7 +52,7 @@ Cartridge RAM is volatile. No enhancement chips or full firmware behavior.
 ## Blockers
 
 None for local Windows use. Physical gamepad behavior, full game compatibility
-and Linux/macOS execution of v0.3.0 remain unverified.
+and interactive Linux/macOS display behavior remain unverified.
 
 ## Recommended Next Action
 

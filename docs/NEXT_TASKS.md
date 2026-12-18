@@ -23,5 +23,5 @@
   `ctest --preset win64-release -R "SPC upload" --output-on-failure`
   and expect a red pixel and nonzero audio for both port write sequences.
 
-[Windows acceptance](testing/evidence-v0.3.0.md) covers this local delivery.
-No further milestone or remote integration is scheduled.
+[Windows acceptance and CI](testing/evidence-v0.3.0.md) are complete on
+`main`. No further milestone is scheduled.

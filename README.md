@@ -286,8 +286,8 @@ interoperability contract:
 | macOS arm64 | Tier 2 (Secondary) | Python 3.12 | `macos-15`, Debug with ASan/UBSan + Release |
 | Linux arm64 | Tier 2 (Secondary) | Planned | Planned |
 
-The table describes the CI configuration. The [six successful jobs](https://github.com/Caayu/earthbound-native/actions/runs/50184449009)
-cover v0.2.0. Verification of the v0.3.0 player is local to Windows x64.
+The [v0.3.0 CI run](https://github.com/Caayu/earthbound-native/actions/runs/50199661739)
+passed all six jobs. Interactive desktop checks cover Windows x64.
 
 ## Roadmap Summary
 
@@ -298,7 +298,7 @@ cover v0.2.0. Verification of the v0.3.0 player is local to Windows x64.
 | `v0.1.0-C` | C++20/SDL3 native runtime, `ADR-0002` pixel-perfect demo (up to 4K), `Catch2` tests, multi-agent interop, 3-OS CI | Completed (PR #2, `ffd4bd3`) |
 | `v0.1.0-D` | Classic rendering validation (1080p–8K, `8:7` PAR, refresh/VSync, P50/P95/P99, `Motion` scene, 11/11 skills) | Completed ([PR #3](https://github.com/Caayu/earthbound-native/pull/3)) |
 | `v0.2.0` | Static 65C816 translation, synthetic programs, native demo and benchmark | Completed with [CI](docs/testing/evidence-v0.2.0.md) |
-| `v0.3.0` | SNES compatibility player, controller, audio, Classic and homebrew tests | [Windows x64](docs/testing/evidence-v0.3.0.md) |
+| `v0.3.0` | SNES compatibility player, controller, audio, Classic and homebrew tests | [Windows x64 and CI](docs/testing/evidence-v0.3.0.md) |
 
 ## Proprietary Assets Policy & Licensing
 

@@ -1,9 +1,11 @@
-# v0.3.0 SNES Runtime Integration — Windows x64
+# v0.3.0 SNES Runtime Integration — Windows x64 and CI
 
-2026-12-17, local `main`. [Core selection](../audit/2026-12-17-snes-cores.md)
+2026-12-17, `main`. [Core selection](../audit/2026-12-17-snes-cores.md)
 `8c59fc7`, runtime `018e7c8`, application `ed06e77`, packaging `3456e6b`.
-The earlier [six CI jobs](evidence-v0.2.0.md#ci-closeout) apply to
-`1840c8b` only. No remote v0.3.0 run.
+The push to `origin/main` at `baa9d5f301efca7ebeb68a23d0731b7b4c31069c`
+included the SPC fix. [GitHub Actions run 50199661739](https://github.com/Caayu/earthbound-native/actions/runs/50199661739)
+passed all six jobs, including Debug and Release builds and CTest on
+Windows, Ubuntu and macOS 15. The desktop observations below are from Windows.
 
 ## Build and compatibility
 
