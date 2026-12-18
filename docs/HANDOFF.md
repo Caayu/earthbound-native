@@ -5,7 +5,7 @@
 ## Current Branch & Commit
 
 Local `main` contains the player at `ed06e77`, packaging at `3456e6b` and
-the documentation closeout. Remote `main` remains at v0.1.0. Only
+the SPC startup fix at `34de8b0`. Remote `main` remains at v0.1.0. Only
 `feat/v0.2.0-native-execution-research` was published at `1840c8b`.
 
 ## Stage Objective
@@ -17,11 +17,14 @@ existing Classic host while preserving the synthetic translator.
 
 - [v0.2.0 closed after CI](testing/evidence-v0.2.0.md). No tag or PR.
 - [Player guide](PLAY.md) for the local `dist/v0.3.0-win64/` build and
-  `dist/snes-runtime-v0.3.0-win64.zip`. Earlier bundles remain intact.
+  `dist/snes-runtime-v0.3.0-win64.zip`. Both include the
+  [paired port fix](testing/evidence-v0.3.0.md#paired-port-regression).
 
 ## Work in Progress
 
 [Local acceptance](NEXT_TASKS.md) is complete. No v0.3.0 publication.
+The fix resolves a synthetic black screen. Confirmation on the user's
+specific file is pending.
 
 ## Modified Files
 
