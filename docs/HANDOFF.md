@@ -23,8 +23,9 @@ existing Classic host while preserving the synthetic translator.
 ## Work in Progress
 
 [Local acceptance](NEXT_TASKS.md) is complete. No v0.3.0 publication.
-The fix resolves a synthetic black screen. Confirmation on the user's
-specific file is pending.
+After the fix, a manual read-only launch produced active video and audio.
+The [observations](testing/evidence-v0.3.0.md#paired-port-regression)
+cover startup only.
 
 ## Modified Files
 
@@ -50,7 +51,7 @@ Cartridge RAM is volatile. No enhancement chips or full firmware behavior.
 
 ## Blockers
 
-None for local Windows use. Physical gamepad behavior, retail compatibility
+None for local Windows use. Physical gamepad behavior, full game compatibility
 and Linux/macOS execution of v0.3.0 remain unverified.
 
 ## Recommended Next Action

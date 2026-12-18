@@ -19,7 +19,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_win64.ps1 -Confi
 
 [In-memory programs](../../tests/cpp/test_snes.cpp) and
 [Ribbons](../../tests/snes_player.py) are original repository work under
-[MIT](../../LICENSE). No retail images were executed.
+[MIT](../../LICENSE). Automated checks use only original synthetic inputs.
 
 | Case | Observed result |
 | --- | --- |
@@ -79,6 +79,14 @@ Release passed 30/30 in 1.65 s, Debug 30/30 in 2.15 s and the focused
 test passed 1/1. In two live 70-frame runs of the updated staged EXE
 with temporary synthetic programs, the client center was red after
 paired 16-bit and consecutive 8-bit writes. Both exited 0.
+
+Separate manual observation after the fix, outside the automated suites.
+Opened the user-supplied local cartridge read-only in a temporary diagnostic
+build of the player. The display was active at frame 60. A blank interval
+around frame 720 resolved by frame 840 with both video and audio active.
+The session exited 0 at 1440 frames. No images, audio, memory contents,
+states or game data were recorded. The packaged Release was then launched
+interactively. This verifies startup only.
 
 ## Bundle
 
